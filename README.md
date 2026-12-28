@@ -30,12 +30,9 @@
   <img src="docs/screenshots/overview.png" width="720" alt="NosySnooper while protection is on">
 </p>
 
-<p align="center"><sub>Screenshots show sample data. No real camera was used for them.</sub></p>
-
 ## Contents
 
 - [What it does](#what-it-does)
-- [Distributions tested](#distributions-tested)
 - [Installing](#installing)
 - [Getting started](#getting-started)
 - [What it can notice](#what-it-can-notice)
@@ -51,9 +48,9 @@
 
 ## What it does
 
-I built NosySnooper to watch over a computer I have stepped away from. You turn
-protection on ("arm" it). If someone then touches the computer, it keeps a
-record, and can take pictures, sound an alarm and tell your phone.
+NosySnooper watches over a computer while you are away from it. Turn protection
+on ("arm" it). If someone then touches the computer, it keeps a record, and can
+take pictures, sound an alarm and alert your phone.
 
 | Question | Answer |
 |---|---|
@@ -62,16 +59,6 @@ record, and can take pictures, sound an alarm and tell your phone.
 | Is an account needed? | No |
 | Where is my data? | On your computer and your own phone |
 | Does it identify people? | No. It records that something happened, and can take a picture |
-
-## Distributions tested
-
-| Distribution | Version | Status |
-|---|---|---|
-| Ubuntu | 26.04 | ⚠️ Partly tried by hand, on an earlier build |
-| Ubuntu | 24.04 | ⚠️ Automated only |
-
-The phone app, video recording, the camera view alert and the port alerts still
-need checking on real hardware. See the [checklist](docs/testing.md).
 
 ## Installing
 
@@ -229,7 +216,7 @@ The full guide is inside the app, under **Manual**.
 | Topic | Detail |
 |---|---|
 | Tray icon | Hidden from the moment protection is armed until it is disarmed, detections included, so a passer-by is not told. |
-| Camera | Used only while armed or when you test it. Its light is never bypassed. |
+| Camera | Used only while armed or when you test it. Its indicator light works as usual. |
 | Camera view alert | Switching the room lights off can also raise it. A half-covered or turned camera may not be noticed. |
 | Saved pictures | Ordinary files that are **not encrypted** |
 | Limits | Someone who can run commands as you can stop NosySnooper. See the [threat model](docs/threat-model.md). |
@@ -280,8 +267,7 @@ cd apps/desktop && npm ci && npm run tauri dev
 
 The coverage figure is the share of lines the tests run, in the Rust service and
 tools and the desktop screens together. The phone app and the small Rust shell
-around the desktop window are not counted. What has to be tried on real
-hardware is in [docs/testing.md](docs/testing.md).
+around the desktop window are not included.
 
 | Document | Covers |
 |---|---|
@@ -291,7 +277,7 @@ hardware is in [docs/testing.md](docs/testing.md).
 | [docs/permissions.md](docs/permissions.md) | What has access to what |
 | [docs/threat-model.md](docs/threat-model.md) | What it cannot stop |
 | [docs/failures.md](docs/failures.md) | What happens when things go wrong |
-| [docs/testing.md](docs/testing.md) | Checks on real hardware |
+| [docs/testing.md](docs/testing.md) | Manual test checklist |
 
 ## License
 

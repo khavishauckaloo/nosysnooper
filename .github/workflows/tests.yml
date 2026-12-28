@@ -24,7 +24,15 @@ jobs:
           rustup component add clippy llvm-tools-preview
           cargo install cargo-llvm-cov cargo-audit --locked
       - name: All tests, with coverage
-        run: ./scripts/test.sh --coverage
+        shell: bash   # keeps the script's exit code through the pipe
+        run: ./scripts/test.sh --coverage 2>&1 | tee "$RUNNER_TEMP/test.log"
+      # Puts the failing lines on the run's summary page and in `gh run watch`.
+      - name: Show what failed
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/test.log" ] || exit 0
+          grep -E 'FAIL|panicked|^error|Error:|✗|×' "$RUNNER_TEMP/test.log" | tail -n 9 | sed 's/^/::error::/' || true
+          tail -n 60 "$RUNNER_TEMP/test.log"
       - name: The package builds, installs and removes
         run: |
           ./packaging/build-deb.sh

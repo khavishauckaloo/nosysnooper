@@ -26,6 +26,5 @@ tool.
 
 While armed the tray icon is hidden, so that an intruder
 does not see that the computer is watched. Arming shows only a brief
-"Done". Nothing is disguised: the app and service keep their own names. The camera
-light is not bypassed. Tell people who share the computer, and check local rules
+"Done". The app and service keep their own names, and the camera light works as usual. Tell people who share the computer, and check local rules
 about photographing and filming them.

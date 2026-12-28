@@ -31,9 +31,9 @@
 | Your alarm sound is missing or will not play | Plays a built-in sound | A message, and in the summary | Yes | In the incident |
 | Storage limit reached | Stops pictures and video; deletes nothing | In the summary | Yes, without new photos | In the incident |
 | Phone loses the network while media is being copied | Carries on from where it stopped at the next contact | "3 of 10 received" | Yes | |
-| Arm or disarm from the phone gets no answer | Claims nothing | "Not armed" or "Not disarmed", with the reason | Check the state | |
+| Arm or disarm from the phone gets no answer | Reports no change | "Not armed" or "Not disarmed", with the reason | Check the state | |
 | System volume muted or low, or headphones in | Unmutes, sets the chosen volume and uses the speakers, then restores | The alarm | Yes | |
-| `pactl` missing or the sound system does not answer | Plays at whatever the system is set to. **NosySnooper cannot tell** if that is silent | Shows "sounded" | Yes | |
+| `pactl` missing or the sound system does not answer | Plays at whatever the system is set to. NosySnooper cannot tell whether that is silent | Shows "sounded" | Yes | |
 | Service stops while the volume is raised | Restores it when it next starts | | | |
 | Screen lock cannot be read (not GNOME) | "Arm when the screen locks" does nothing | Protection stays off | No | |
 | Test left open, or the service stops during one | Ends it after 10 minutes, or clears it at the next start | | Disarmed | Nothing kept |

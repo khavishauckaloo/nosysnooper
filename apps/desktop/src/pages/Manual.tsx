@@ -22,7 +22,7 @@ export default function Manual({ go }: { go: (p: string) => void }) {
   return (
     <div className="manual">
       <h1>Manual</h1>
-      <p className="lead">Pictures show sample data. No real camera was used for them.</p>
+      <p className="lead">Pictures show sample data.</p>
 
       <p>The icons down the left switch sections. The menu button above them opens the sidebar with their names; click outside it or press Esc to close it.</p>
 

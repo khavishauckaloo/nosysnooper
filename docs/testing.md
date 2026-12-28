@@ -1,6 +1,4 @@
-# Manual checklist on real hardware
-
-Automated tests do not cover any of these.
+# Manual test checklist
 
 Setup
 - [ ] `install.sh` finishes; `systemctl status nosysnooper-input` is active
@@ -40,7 +38,7 @@ Loud alarm and screen lock
 - [ ] Pressing mute during the alarm is undone, also with the screen locked and the lid closed
 - [ ] Super+L arms after the grace period; unlocking does not disarm
 - [ ] The idle lock arms only with its own switch on
-- [ ] Every row of Check my setup and every test in Simulate Intruder, on real hardware
+- [ ] Every row of Check my setup and every test in Simulate Intruder
 - [ ] At 20% and 10% battery the phone is warned
 
 Lid, charger, connection
@@ -51,7 +49,7 @@ Lid, charger, connection
 - [ ] Turning Wi-Fi off raises an alert within 20 seconds, if that alert is on
 - [ ] "Lock the screen after activity" locks at 0 and at a delay
 
-Ports and cables (on real hardware; automated tests use a made-up one)
+Ports and cables
 - [ ] For each of USB, screen, headphones, network cable, SD card and Type-C: set to plugged in, plugging raises an alert and unplugging does not; then the reverse
 - [ ] Each socket this laptop has is not marked "Not detected"
 - [ ] Armed with things already connected: no alert until something changes

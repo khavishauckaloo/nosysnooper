@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """A stand-in for gsettings that keeps what it is told in a JSON file beside it."""
-import json, os, sys
+import fcntl, json, os, sys
 
 PATH = os.path.abspath(sys.argv[0]) + ".json"
 MEDIA = "org.gnome.settings-daemon.plugins.media-keys"
+# Real gsettings copes with several callers at once, so this has to as well:
+# one call at a time, and the file is swapped in whole.
+lock = open(PATH + ".lock", "w")
+fcntl.flock(lock, fcntl.LOCK_EX)
 try:
     data = json.load(open(PATH))
 except FileNotFoundError:
@@ -19,4 +23,7 @@ elif command == "list-recursively":
             print(key, value)
 elif command == "reset-recursively":
     data = {k: v for k, v in data.items() if k.split(" ")[0] != schema}
-json.dump(data, open(PATH, "w"))
+if command in ("set", "reset-recursively"):
+    with open(PATH + ".new", "w") as f:
+        json.dump(data, f)
+    os.replace(PATH + ".new", PATH)

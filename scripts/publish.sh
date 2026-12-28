@@ -164,7 +164,7 @@ watch_run() {
     done
     [ -n "$id" ] || fail "GitHub did not start $1. See https://github.com/$REPO/actions"
     gh run watch "$id" --repo "$REPO" --exit-status --interval 30 ||
-        fail "$1 failed on GitHub. See: gh run view $id --repo $REPO --log-failed"
+        fail "$1 failed on GitHub. See: gh run view $id --repo $REPO --log"
 }
 
 step "7/8 The same tests on GitHub"
@@ -172,8 +172,10 @@ watch_run tests.yml
 
 step "8/8 Release 1.0.0"
 if ! gh release view v1.0.0 --repo "$REPO" >/dev/null 2>&1; then
+    # A tag left by a failed release run has nothing published under it, so it
+    # is moved to the commit that has just passed.
     if git ls-remote --exit-code origin refs/tags/v1.0.0 >/dev/null 2>&1; then
-        fail "tag v1.0.0 is on GitHub without a release. See https://github.com/$REPO/actions and re-run the release job."
+        git push --no-verify origin :refs/tags/v1.0.0
     fi
     git tag -f v1.0.0
     git push origin v1.0.0

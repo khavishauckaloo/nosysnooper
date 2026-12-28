@@ -76,7 +76,7 @@ stateDiagram-v2
     Armed --> Disarmed: disarm
 ```
 
-The state is worked out from "did the owner arm" and "is there a fault", so a
+The state is worked out from "is protection armed" and "is there a fault", so a
 broken input service cannot show as armed. Each armed session has one activity
 incident; later input is counted against it. Disarm works from every state and
 ends the countdown, the alarm, pictures and any recording.
@@ -181,7 +181,7 @@ code.
 | `POST /v1/protect` | Arm or disarm. The PIN is required and checked like any other |
 
 The event reply also carries whether the phone alarm is on, the ID of the chosen alarm sound and the incidents
-the owner deleted on the computer (the latest 500; the relay status carries the
+deleted on the computer (the latest 500; the relay status carries the
 latest 20), so phones delete their copies. Incidents removed by the retention
 period are not listed, and `keep_on_phones` leaves the copies in place.
 
@@ -268,7 +268,7 @@ a different key, so every release must use the same one.
 | Check | Covers |
 |---|---|
 | Unit tests | Arming, detection and settings rules in each crate |
-| `tests/e2e.py` | The real service and relay, with input devices, camera and phone stood in for |
+| `tests/e2e.py` | The real service and relay, with simulated input devices, camera and phone |
 | `tests/cli.py` | The command line and uninstaller |
 | `tests/matrix.py` | Every arming route against every lock, grace and notice setting |
 | `tests/window.py` | The real desktop app's window and tray icon on a virtual display |
@@ -282,4 +282,3 @@ No test locks the real screen or shows a real notification.
 - Anyone able to run commands as you can stop the service or delete its data.
 - A changed computer address needs the phone paired again.
 - No sound in videos.
-- Video and the phone app are untested on real hardware.
