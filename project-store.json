@@ -1,23 +1,22 @@
 {
   "name": "NosySnooper",
   "tagline": "Catches the nosy ones",
-  "description": "Ever come back to your laptop and wondered if someone had been at it?\n\nNosySnooper watches it while you are away. Arm it, walk off, and if someone\ntouches the keyboard or mouse, closes the lid or pulls the charger, it keeps a\nrecord. It can also take a picture, sound an alarm and tell your phone.\n\nMade for Linux with GNOME, with an optional Android app. No account, and your\ndata stays on your own computer and phone.",
+  "description": "I built NosySnooper to watch over my laptop while I am away from it. If someone touches it, it keeps a record and can take pictures, sound an alarm and alert my phone.\n\nIt runs on Ubuntu with GNOME, and the Android app is optional.",
   "tags": [
     "Rust",
     "Tauri",
     "React",
-    "Android",
-    "SQLite"
+    "Java"
   ],
   "category": "Apps",
-  "type": "Security",
-  "symbol": "shield",
-  "install_notes": "Unzip or clone, then run ./install.sh. The phone app is optional.",
+  "type": "Privacy",
+  "symbol": "eye-off",
+  "install_notes": "The Android app is on the same release page.",
   "downloads": [
     {
       "platform": "Linux",
-      "url": "https://github.com/khavishauckaloo/nosysnooper/releases/latest",
-      "keep_updated": false
+      "url": "https://github.com/khavishauckaloo/nosysnooper/releases/download/v1.0.0/nosysnooper_1.0.0_amd64.deb",
+      "keep_updated": true
     }
   ],
   "icon": ".github/icon.png",
@@ -27,6 +26,10 @@
     ".github/app/incidents.png",
     ".github/app/summary.png",
     ".github/app/ports.png",
-    ".github/app/simulate.png"
+    ".github/app/simulate.png",
+    ".github/app/overview-2.png",
+    ".github/app/summary-2.png",
+    ".github/app/incidents-2.png",
+    ".github/app/ports-2.png"
   ]
 }
