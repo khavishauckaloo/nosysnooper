@@ -1,0 +1,30 @@
+[package]
+name = "nosysnooper-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+nosysnooper-core.workspace = true
+nosysnooper-detect.workspace = true
+nosysnooper-camera.workspace = true
+nosysnooper-alarm.workspace = true
+nosysnooper-storage.workspace = true
+nosysnooper-security.workspace = true
+nosysnooper-notifications.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+libc.workspace = true
+base64.workspace = true
+signal-hook = "0.3"
+
+[features]
+# Lets the end-to-end test supply photographs from a file. Never enabled in
+# release packages.
+test-hooks = []
+
+[[bin]]
+name = "nosysnooperd"
+path = "src/main.rs"

@@ -1,0 +1,15 @@
+[package]
+name = "nosysnooper-notifications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+nosysnooper-security.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = "0.13"
+ureq = "2"

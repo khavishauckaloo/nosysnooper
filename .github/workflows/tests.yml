@@ -1,0 +1,65 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
+            aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 libandroid-json-org-java libzxing-core-java \
+            python3-cryptography python3-pil xvfb xauth xdotool dbus-x11 libglib2.0-bin
+      - name: Rust tools
+        run: |
+          rustup component add clippy llvm-tools-preview
+          cargo install cargo-llvm-cov cargo-audit --locked
+      - name: All tests, with coverage
+        run: ./scripts/test.sh --coverage
+      - name: The package builds, installs and removes
+        run: |
+          ./packaging/build-deb.sh
+          sudo apt-get install -y ./dist/*.deb
+          nosysnooper --help >/dev/null
+          sudo apt-get purge -y nosysnooper
+          test ! -e /usr/bin/nosysnooperd
+      - name: Dependency audit
+        run: |
+          cargo audit
+          (cd apps/desktop && npm audit --audit-level=high)
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: target/coverage/coverage.json }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nosysnooper-builds
+          path: |
+            dist/*.deb
+            apps/android/build/nosysnooper.apk
+
+  # The README's coverage badge reads this file from the "badges" branch.
+  badge:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: coverage }
+      - name: Publish the measured figure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b badges
+          git add coverage.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Coverage"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges

@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+build/
+*.apk
+*.keystore
+apps/desktop/src-tauri/gen/
+__pycache__/
+coverage/

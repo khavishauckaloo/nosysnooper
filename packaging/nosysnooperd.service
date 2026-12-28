@@ -1,0 +1,13 @@
+[Unit]
+Description=NosySnooper protection service
+After=graphical-session.target pipewire.service
+
+[Service]
+ExecStart=/usr/local/bin/nosysnooperd
+Restart=always
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

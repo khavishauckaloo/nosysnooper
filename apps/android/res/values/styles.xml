@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="NosySnooper" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/ac</item>
+        <item name="android:colorPrimary">@color/bg</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:typeface">monospace</item>
+    </style>
+    <!-- Tokens from khavishauckaloo.github.io -->
+    <color name="bg">#131313</color>
+    <color name="card">#181818</color>
+    <color name="fg">#eeeeee</color>
+    <color name="mut">#a0a0a0</color>
+    <color name="line">#2c2c2c</color>
+    <color name="ac">#e5e7eb</color>
+    <color name="ac2">#242424</color>
+    <color name="on">#111111</color>
+    <color name="ok">#7fc79b</color>
+    <color name="warn">#e0b45c</color>
+    <color name="bad">#ec8b80</color>
+</resources>

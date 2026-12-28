@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Shield with the face from the app icon. Eyes, nose and smirk are cut out by winding. -->
+    <path android:fillColor="#ffffff" android:pathData="M12,1L21,5V11C21,16.5 17.2,21.7 12,23C6.8,21.7 3,16.5 3,11V5Z M9,7.6a2,2 0,1 0,0 4a2,2 0,1 0,0 -4z M15.2,7a2.4,2.4 0,1 0,0 4.8a2.4,2.4 0,1 0,0 -4.8z M12,11.8a2.6,2.6 0,1 0,0 5.2a2.6,2.6 0,1 0,0 -5.2z M9,17.6C10.8,20 13.6,19.8 15.6,17C13.6,18.6 11,18.8 9,17.6z" />
+</vector>

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Nothing is pushed unless every check passes. Switched on with:
+#   git config core.hooksPath .githooks
+# Version tags are pushed after their commit has passed, so are not run again.
+while read -r local_ref _; do
+    case "$local_ref" in
+        refs/tags/*) ;;
+        *) exec "$(git rev-parse --show-toplevel)/scripts/test.sh" ;;
+    esac
+done
+exit 0

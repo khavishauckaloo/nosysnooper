@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NosySnooper
+Comment=Catches the nosy ones
+Exec=/usr/local/bin/nosysnooper-desktop
+Icon=/usr/local/share/icons/hicolor/512x512/apps/nosysnooper.png
+Terminal=false
+Categories=Utility;Security;
+StartupWMClass=nosysnooper-desktop

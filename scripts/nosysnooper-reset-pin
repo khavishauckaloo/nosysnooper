@@ -1,0 +1,13 @@
+#!/bin/sh
+# Forgotten PIN and recovery code. Needs administrator rights:
+#   sudo nosysnooper-reset-pin $USER      (or: pkexec nosysnooper-reset-pin "$USER")
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Run with sudo or pkexec." >&2; exit 1; }
+user="${1:-${SUDO_USER:-}}"
+[ -n "$user" ] || { echo "Usage: nosysnooper-reset-pin USERNAME" >&2; exit 1; }
+uid=$(id -u "$user")
+install -d -m 755 /var/lib/nosysnooper /var/lib/nosysnooper/reset
+rm -f "/var/lib/nosysnooper/reset/$uid"
+: > "/var/lib/nosysnooper/reset/$uid"
+chmod 644 "/var/lib/nosysnooper/reset/$uid"
+echo "The PIN for $user will be reset within a few seconds. Open NosySnooper to set a new one."

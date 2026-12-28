@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="io.github.khavishauckaloo.nosysnooper.reset-pin">
+    <description>Remove the NosySnooper PIN</description>
+    <message>Authentication is required to remove the NosySnooper PIN</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/sbin/nosysnooper-reset-pin</annotate>
+  </action>
+  <action id="io.github.khavishauckaloo.nosysnooper.uninstall">
+    <description>Uninstall NosySnooper</description>
+    <message>Authentication is required to uninstall NosySnooper</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/nosysnooper/uninstall-root.sh</annotate>
+  </action>
+</policyconfig>

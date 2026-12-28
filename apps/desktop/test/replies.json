@@ -1,0 +1,557 @@
+{
+ "status": {
+  "alarm_active": false,
+  "armed_at": null,
+  "devices_watched": 2,
+  "grace_remaining_ms": 0,
+  "open_shortcut": "<Control><Alt>v",
+  "pin_set": true,
+  "recording": false,
+  "save_dir": "/home/user/NosySnooper",
+  "sound_problem": null,
+  "state": {
+   "name": "disarmed"
+  },
+  "taking_pictures": false,
+  "test_alarm": false,
+  "testing": null,
+  "version": "1.0.0",
+  "warnings": []
+ },
+ "get_config": {
+  "alarm_start_delay_secs": 0,
+  "arm_notice": true,
+  "arm_on_idle_lock": false,
+  "arm_on_lock": false,
+  "arm_shortcut": "<Control><Alt>a",
+  "auto_lock": false,
+  "battery_alert": true,
+  "block_alert": false,
+  "cable_alert": false,
+  "cable_trigger": "plugged_in",
+  "camera_path": null,
+  "capture_mode": "photo",
+  "count_wake_input": true,
+  "custom": {
+   "clicks": true,
+   "device_changes": false,
+   "keys": true,
+   "motion": true,
+   "scroll": true,
+   "touch": true
+  },
+  "custom_sound": "",
+  "device_name": "My computer",
+  "display_alert": false,
+  "display_trigger": "plugged_in",
+  "grace_secs": 0,
+  "headphone_alert": false,
+  "headphone_trigger": "plugged_in",
+  "ignore_synthetic": true,
+  "keep_unmuted": true,
+  "lan_enabled": true,
+  "lan_port": 47850,
+  "lid_alert": true,
+  "lid_awake_mins": 0,
+  "live_media": false,
+  "lock_after_detect": false,
+  "lock_after_grace": false,
+  "lock_delay_secs": 0,
+  "motion_threshold": 40,
+  "network_alert": false,
+  "open_shortcut": "<Control><Alt>v",
+  "pc_alarm": false,
+  "phone_alarm": false,
+  "photo_count": 1,
+  "photo_enabled": true,
+  "photo_interval_secs": 10,
+  "power_alert": true,
+  "profile": "standard",
+  "quality": "medium",
+  "ready_sound": false,
+  "relay_secret": null,
+  "relay_url": null,
+  "remote_notify": true,
+  "retention_days": 30,
+  "sdcard_alert": false,
+  "sdcard_trigger": "plugged_in",
+  "sound": "siren",
+  "start_on_login": false,
+  "storage_limit_mb": 0,
+  "typec_alert": false,
+  "typec_trigger": "plugged_in",
+  "usb_alert": false,
+  "usb_trigger": "plugged_in",
+  "volume": 100
+ },
+ "devices": {
+  "devices": [
+   {
+    "added_ms": 1798452252982,
+    "id": "1a2bc1b9136-073eaae5",
+    "ip": "127.0.0.1",
+    "last_seen_ms": 0,
+    "mac": "",
+    "name": "Test phone",
+    "notify": true
+   }
+  ],
+  "error": null,
+  "port": 47850
+ },
+ "incidents": [
+  {
+   "acknowledged": false,
+   "alarm": "disabled",
+   "alarm_at_ms": 0,
+   "at_ms": 1798452249830,
+   "capture": {
+    "status": "captured"
+   },
+   "deliveries": [],
+   "detail": "Test keyboard",
+   "device_name": "My computer",
+   "disarmed_at_ms": 1798452252224,
+   "done_files": 1,
+   "files": [
+    "/home/user/NosySnooper/Photos/2026-12-28_14-04-09.jpg"
+   ],
+   "folder": "/home/user/NosySnooper/Photos",
+   "id": "1a2bc1b84e6-2a9edceb",
+   "kind": "interaction",
+   "media": "photo",
+   "media_secs": 0,
+   "notes": "",
+   "phone_alarm": false,
+   "problems": [],
+   "repeats": 0,
+   "report": true,
+   "source": "keyboard",
+   "test": false,
+   "trigger": "key"
+  }
+ ],
+ "reports": [
+  {
+   "acknowledged": false,
+   "alarm": "disabled",
+   "alarm_at_ms": 0,
+   "at_ms": 1798452249830,
+   "capture": {
+    "status": "captured"
+   },
+   "deliveries": [],
+   "detail": "Test keyboard",
+   "device_name": "My computer",
+   "disarmed_at_ms": 1798452252224,
+   "done_files": 1,
+   "files": [
+    "/home/user/NosySnooper/Photos/2026-12-28_14-04-09.jpg"
+   ],
+   "folder": "/home/user/NosySnooper/Photos",
+   "id": "1a2bc1b84e6-2a9edceb",
+   "kind": "interaction",
+   "media": "photo",
+   "media_secs": 0,
+   "notes": "",
+   "phone_alarm": false,
+   "problems": [],
+   "repeats": 0,
+   "report": true,
+   "source": "keyboard",
+   "test": false,
+   "trigger": "key"
+  }
+ ],
+ "drills": [
+  {
+   "how": "simulated",
+   "id": "sim-key",
+   "last": null,
+   "steps": "A key press is sent to the service.",
+   "title": "Someone presses a key"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-click",
+   "last": null,
+   "steps": "A mouse click is sent to the service.",
+   "title": "Someone clicks the mouse"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-motion",
+   "last": null,
+   "steps": "A large mouse movement is sent to the service.",
+   "title": "Someone moves the mouse"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-touch",
+   "last": null,
+   "steps": "A touch is sent to the service.",
+   "title": "Someone touches the screen or touchpad"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-bump",
+   "last": null,
+   "steps": "A tiny mouse movement is sent. Nothing should happen.",
+   "title": "A small bump of the desk is ignored"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-grace",
+   "last": null,
+   "steps": "A key is sent during a 30 second grace period.",
+   "title": "Your own input just after arming is ignored"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-photo",
+   "last": null,
+   "steps": "Look at the camera. One picture is taken.",
+   "title": "One picture of the intruder"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-series",
+   "last": null,
+   "steps": "Three pictures, two seconds apart.",
+   "title": "A series of pictures"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-video",
+   "last": null,
+   "steps": "A video starts and runs until you complete the test.",
+   "title": "Video of the intruder"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-nocam",
+   "last": null,
+   "steps": "Activity with the camera off.",
+   "title": "Camera turned off"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-alarm",
+   "last": null,
+   "steps": "The siren plays at full volume until you complete the test.",
+   "title": "The alarm sounds"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-unmute",
+   "last": null,
+   "steps": "The computer is muted while the alarm plays.",
+   "title": "The alarm gets through mute"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-lock",
+   "last": null,
+   "steps": "The screen locks 3 seconds after the key. Unlock it to see the result.",
+   "title": "The screen locks after activity"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-lid",
+   "last": null,
+   "steps": "A closed lid is reported to the service.",
+   "title": "Someone closes the lid"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-charger",
+   "last": null,
+   "steps": "An unplugged charger is reported to the service.",
+   "title": "Someone unplugs the charger"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-usb-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in a USB device"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-usb-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs a USB device"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-display-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in a screen cable"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-display-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs a screen cable"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-headphones-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in headphones"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-headphones-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs headphones"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-cable-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in a network cable"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-cable-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs a network cable"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-sdcard-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in an SD card"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-sdcard-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs an SD card"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-typec-in",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone plugs in a Type-C device"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-typec-out",
+   "last": null,
+   "steps": "A change on that port is reported to the service.",
+   "title": "Someone unplugs a Type-C device"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-camera-blocked",
+   "last": null,
+   "steps": "A blocked view is reported to the service.",
+   "title": "Someone covers the camera"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-network",
+   "last": null,
+   "steps": "A lost connection is reported to the service.",
+   "title": "Someone cuts the connection"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-battery",
+   "last": null,
+   "steps": "A battery at 10% is reported to the service.",
+   "title": "The battery runs low"
+  },
+  {
+   "how": "simulated",
+   "id": "sim-phone",
+   "last": null,
+   "steps": "An alert is sent to your paired phones.",
+   "title": "Your phone is told"
+  },
+  {
+   "how": "act",
+   "id": "act-key",
+   "last": null,
+   "steps": "Wait a moment after Start, then press any key. Other input is ignored.",
+   "title": "You press a key"
+  },
+  {
+   "how": "act",
+   "id": "act-mouse",
+   "last": null,
+   "steps": "Wait two seconds after Start, then move the mouse firmly or click.",
+   "title": "You move and click the mouse"
+  },
+  {
+   "how": "act",
+   "id": "act-lid",
+   "last": null,
+   "steps": "Close the lid, wait ten seconds, then open it.",
+   "title": "You close the lid"
+  },
+  {
+   "how": "act",
+   "id": "act-charger",
+   "last": null,
+   "steps": "Plug the charger in before Start, then unplug it.",
+   "title": "You unplug the charger"
+  },
+  {
+   "how": "act",
+   "id": "act-usb-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in a USB device"
+  },
+  {
+   "how": "act",
+   "id": "act-usb-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug a USB device"
+  },
+  {
+   "how": "act",
+   "id": "act-display-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in a screen cable"
+  },
+  {
+   "how": "act",
+   "id": "act-display-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug a screen cable"
+  },
+  {
+   "how": "act",
+   "id": "act-headphones-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in headphones"
+  },
+  {
+   "how": "act",
+   "id": "act-headphones-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug headphones"
+  },
+  {
+   "how": "act",
+   "id": "act-cable-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in a network cable"
+  },
+  {
+   "how": "act",
+   "id": "act-cable-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug a network cable"
+  },
+  {
+   "how": "act",
+   "id": "act-sdcard-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in an SD card"
+  },
+  {
+   "how": "act",
+   "id": "act-sdcard-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug an SD card"
+  },
+  {
+   "how": "act",
+   "id": "act-typec-in",
+   "last": null,
+   "steps": "Have it out before Start, wait two seconds, then plug it in.",
+   "title": "You plug in a Type-C device"
+  },
+  {
+   "how": "act",
+   "id": "act-typec-out",
+   "last": null,
+   "steps": "Plug it in before Start, wait two seconds, then unplug it.",
+   "title": "You unplug a Type-C device"
+  },
+  {
+   "how": "act",
+   "id": "act-camera-blocked",
+   "last": null,
+   "steps": "After Start, wait a few seconds, then cover the lens and keep it covered.",
+   "title": "You cover the camera"
+  },
+  {
+   "how": "act",
+   "id": "act-network",
+   "last": null,
+   "steps": "Turn Wi-Fi off, wait for the result, then turn it on again.",
+   "title": "You turn Wi-Fi off"
+  },
+  {
+   "how": "act",
+   "id": "act-mute",
+   "last": null,
+   "steps": "When the siren starts, press your mute key.",
+   "title": "You press the mute key"
+  },
+  {
+   "how": "act",
+   "id": "act-locked",
+   "last": null,
+   "steps": "Press Super+L, wait five seconds, then unlock.",
+   "title": "Protection arms when you lock the screen"
+  },
+  {
+   "how": "act",
+   "id": "act-phone",
+   "last": null,
+   "steps": "In the phone app, arm protection, then disarm it.",
+   "title": "You arm and disarm from your phone"
+  },
+  {
+   "how": "act",
+   "id": "act-full",
+   "last": null,
+   "steps": "Step away for ten seconds, then come back and touch the computer. Alarm, picture and phone alert all run.",
+   "title": "Full walk-through: be the intruder"
+  }
+ ],
+ "drill_status": null,
+ "pair_status": {
+  "stage": "idle"
+ },
+ "sounds": {
+  "files": [],
+  "folder": "/home/user/NosySnooper/Custom Alarms"
+ },
+ "cameras": [],
+ "shortcuts": {
+  "arm_taken": null,
+  "available": true,
+  "open_taken": null
+ },
+ "test_camera": {
+  "available": true,
+  "detail": "/home/user/camera.jpg"
+ }
+}

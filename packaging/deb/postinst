@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+groupadd -f --system nosysnooper
+# The person installing, or else everyone who can sign in.
+user=${SUDO_USER:-}
+[ -n "$user" ] || { [ -z "${PKEXEC_UID:-}" ] || user=$(id -nu "$PKEXEC_UID"); }
+if [ -n "$user" ] && [ "$user" != root ]; then
+    usermod -aG nosysnooper "$user"
+else
+    for u in $(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }' /etc/passwd); do
+        usermod -aG nosysnooper "$u"
+    done
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable nosysnooper-input.service
+    systemctl restart nosysnooper-input.service
+fi
+if [ -e /usr/share/icons/hicolor/icon-theme.cache ]; then gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true; fi
+echo "NosySnooper is installed. Reboot once before using it."
+echo "Using a firewall? Allow phones on your network:  sudo ufw allow from 192.168.0.0/16 to any port 47600 proto tcp"
