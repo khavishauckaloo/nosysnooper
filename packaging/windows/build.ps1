@@ -2,11 +2,18 @@
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot\..\.."
-function Run { & $args[0] $args[1..($args.Count - 1)]; if ($LASTEXITCODE -ne 0) { throw "Failed: $args" } }
+# No named parameter here: cargo's -p would be read as short for it.
+function Run {
+    $program, $rest = $args
+    $rest = @($rest)
+    & $program @rest
+    if ($LASTEXITCODE -ne 0) { throw "Failed: $args" }
+}
 
 Push-Location "$root\apps\desktop"
-Run npm ci --no-fund --no-audit
-Run npm run build
+# npm.cmd, because npm.ps1 misreads arguments passed on by a function.
+Run npm.cmd ci --no-fund --no-audit
+Run npm.cmd run build
 Pop-Location
 Push-Location $root
 Run cargo build --release -p nosysnooper-daemon -p nosysnooper-cli

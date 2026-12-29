@@ -55,6 +55,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,11 +71,12 @@ jobs:
         shell: pwsh
         run: |
           $folder = "$env:LOCALAPPDATA\Programs\NosySnooper"
-          Start-Process dist\NosySnooper-setup.exe -ArgumentList '/S' -Wait
+          # WaitForExit, not -Wait: -Wait would also wait for the service the setup starts.
+          (Start-Process dist\NosySnooper-setup.exe -ArgumentList '/S' -PassThru).WaitForExit()
           Start-Sleep 5
           & "$folder\nosysnooper.exe" status
           if ($LASTEXITCODE -ne 0) { throw "The installed service did not answer." }
-          Start-Process "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder" -Wait
+          (Start-Process "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder" -PassThru).WaitForExit()
           if (Test-Path "$folder\nosysnooperd.exe") { throw "Uninstalling left the service behind." }
       - uses: actions/upload-artifact@v4
         with: { name: nosysnooper-windows, path: dist/NosySnooper-setup.exe }
