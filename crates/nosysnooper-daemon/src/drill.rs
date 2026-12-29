@@ -5,7 +5,8 @@
 //! An acted test waits for the owner to do it, which proves the detection.
 
 use crate::engine::Engine;
-use crate::{media, sound, watch};
+use crate::media;
+use crate::platform::{sound, watch};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::Arc;

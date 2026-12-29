@@ -4,7 +4,7 @@
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, IsTerminal, Write};
-use std::os::unix::net::UnixStream;
+use crate::platform;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -58,7 +58,7 @@ pub struct Client {
 fn socket() -> Result<PathBuf, Fail> {
     std::env::var_os("NOSYSNOOPER_RUNTIME_DIR")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("nosysnooper")))
+        .or_else(platform::runtime_dir)
         .map(|d| d.join("daemon.sock"))
         .ok_or_else(|| Fail::new("no_service", "XDG_RUNTIME_DIR is not set. Run this from your own login session."))
 }
@@ -70,7 +70,7 @@ impl Client {
 
     fn send(&self, request: &Value) -> Result<Value, Fail> {
         let offline = |_| Fail::new("no_service", "The NosySnooper service is not running. Start it with: nosysnooper service start");
-        let mut stream = UnixStream::connect(socket()?).map_err(offline)?;
+        let mut stream = platform::connect(socket()?).map_err(offline)?;
         stream.set_read_timeout(Some(Duration::from_secs(40)))?;
         stream.write_all(format!("{request}\n").as_bytes())?;
         let mut line = String::new();

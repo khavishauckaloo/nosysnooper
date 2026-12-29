@@ -2,14 +2,14 @@
 //! steps here: turning one off never skips another.
 
 use nosysnooper_camera::view::View;
-use crate::{auth, drill, media, sound, system, watch};
+use crate::platform::{local, sound, system, watch};
+use crate::{auth, drill, media};
 use nosysnooper_alarm::{Alarm, Tone};
 use std::path::Path;
 use nosysnooper_core::*;
 use nosysnooper_detect::client;
 use nosysnooper_storage::Store;
 use std::collections::VecDeque;
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -38,7 +38,7 @@ pub struct Inner {
     detector: Detector,
     pub alarm: Option<Alarm>,
     alarm_incident: Option<String>,
-    input: Option<UnixStream>,
+    input: Option<local::InputCloser>,
     /// Bumped on every arm and disarm so stale threads know to exit.
     pub generation: u64,
     /// The running "Simulate Intruder" test, if any.
@@ -626,7 +626,7 @@ impl Engine {
                 g.input = c.closer().ok();
                 g.devices_watched = c.devices;
                 g.machine.set_fault(None);
-                let gap = system::human_duration(now_ms() - lost_at);
+                let gap = human_duration(now_ms() - lost_at);
                 self.diagnostic(&mut g, "input_restored", &format!("Input detection is back after {gap}."));
                 conn = c;
                 break;
@@ -1375,7 +1375,7 @@ impl Engine {
                 g.problem(&id, e);
             }
         } else if !announced {
-            self.capture_failed(&mut g, &id, problem.unwrap_or_else(|| format!("Nothing was recorded after {}.", system::human_duration(now_ms() - at_ms))));
+            self.capture_failed(&mut g, &id, problem.unwrap_or_else(|| format!("Nothing was recorded after {}.", human_duration(now_ms() - at_ms))));
             drop(g);
             self.announce(&id, &cfg);
         }
@@ -1621,7 +1621,7 @@ impl Engine {
         }
         if let Ok(Some((id, last_alive))) = g.store.interrupted_session() {
             let _ = g.store.end_session(id, "interrupted");
-            let gap = system::human_duration(now_ms() - last_alive);
+            let gap = human_duration(now_ms() - last_alive);
             // Arming is always the owner's own act, so it stays off.
             self.diagnostic(&mut g, "interrupted", &format!("Protection was interrupted for about {gap}. It is inactive until you arm it."));
         }
@@ -1647,7 +1647,7 @@ impl Engine {
             }
             if g.machine.is_armed() {
                 if slept > 5_000 {
-                    let d = system::human_duration(slept);
+                    let d = human_duration(slept);
                     self.diagnostic(&mut g, "suspended", &format!("The computer was suspended for {d}. Nothing was recorded during that time."));
                 }
                 if now - beat > 30_000 || slept > 5_000 {
@@ -1708,4 +1708,13 @@ enum Origin {
 /// The name an event has in stored incidents.
 fn trigger_name(kind: EventKind) -> String {
     serde_json::to_value(kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default()
+}
+
+pub fn human_duration(ms: i64) -> String {
+    let s = (ms / 1000).max(0);
+    match s {
+        0..=59 => format!("{s} seconds"),
+        60..=3599 => format!("{} min {} s", s / 60, s % 60),
+        _ => format!("{} h {} min", s / 3600, s / 60 % 60),
+    }
 }

@@ -5,15 +5,17 @@
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+
+mod platform;
+use platform::{open_with_desktop, show_in_file_manager};
 
 /// /usr/local from source; the .deb build sets NOSYSNOOPER_PREFIX to /usr.
 const PREFIX: &str = match option_env!("NOSYSNOOPER_PREFIX") {
@@ -27,13 +29,13 @@ static UNINSTALLING: AtomicBool = AtomicBool::new(false);
 fn socket_path() -> Option<PathBuf> {
     std::env::var_os("NOSYSNOOPER_RUNTIME_DIR")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("nosysnooper")))
+        .or_else(platform::runtime_dir)
         .map(|d| d.join("daemon.sock"))
 }
 
 fn send(request: &Value) -> Result<Value, String> {
     let offline = "The NosySnooper service is not running.";
-    let mut stream = UnixStream::connect(socket_path().ok_or(offline)?).map_err(|_| offline)?;
+    let mut stream = platform::connect(socket_path().ok_or(offline)?).map_err(|_| offline)?;
     let err = |e: std::io::Error| e.to_string();
     stream.set_read_timeout(Some(Duration::from_secs(40))).map_err(err)?;
     stream.write_all(format!("{request}\n").as_bytes()).map_err(err)?;
@@ -119,7 +121,7 @@ fn open_locked(app: &AppHandle) {
 fn arm_by_shortcut(app: AppHandle, launched: bool) {
     std::thread::spawn(move || {
         if status().is_none() {
-            let _ = Command::new("systemctl").args(["--user", "start", "nosysnooperd.service"]).status();
+            platform::start_service();
             for _ in 0..50 {
                 std::thread::sleep(Duration::from_millis(100));
                 if status().is_some() {
@@ -138,7 +140,7 @@ fn arm_by_shortcut(app: AppHandle, launched: bool) {
             reply => {
                 // The service reports its own refusals. This is for no service.
                 if reply.is_err() {
-                    let _ = Command::new("notify-send").args(["--", "Not armed: the service is not running."]).status();
+                    platform::notify("Not armed: the service is not running.");
                 }
                 if launched {
                     app.exit(0);
@@ -166,7 +168,7 @@ fn close_choice(app: AppHandle, quit: bool) -> Result<(), String> {
     if now.as_ref().is_some_and(is_armed) {
         leave_armed(&app);
     } else if quit {
-        let _ = Command::new("systemctl").args(["--user", "stop", "nosysnooperd.service"]).status();
+        platform::stop_service();
         // Started some other way than systemd.
         if status().is_some() {
             let reply = send(&json!({ "cmd": "shutdown" }))?;
@@ -196,8 +198,8 @@ fn uninstall(app: AppHandle, pin: String, delete_data: bool) -> Result<(), Strin
     }
     UNINSTALLING.store(true, Ordering::SeqCst);
     let run = || -> Result<(), String> {
-        let mut cmd = Command::new("sh");
-        cmd.arg(&uninstaller).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut cmd = platform::script(&uninstaller);
+        cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
         if delete_data {
             cmd.arg("--delete-data");
         }
@@ -218,27 +220,6 @@ fn uninstall(app: AppHandle, pin: String, delete_data: bool) -> Result<(), Strin
         UNINSTALLING.store(false, Ordering::SeqCst);
     }
     result
-}
-
-fn open_with_desktop(path: &str) -> Result<(), String> {
-    let mut child = Command::new("xdg-open").arg(path).spawn().map_err(|e| format!("Could not open it: {e}"))?;
-    std::thread::spawn(move || child.wait());
-    Ok(())
-}
-
-/// Asks the file manager to open the folder with this file selected.
-fn show_in_file_manager(path: &str) -> bool {
-    let uri: String = path
-        .bytes()
-        .map(|b| if b.is_ascii_alphanumeric() || b"/-._~".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") })
-        .collect();
-    Command::new("gdbus")
-        .args(["call", "--session", "--timeout", "5", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1"])
-        .args(["--method", "org.freedesktop.FileManager1.ShowItems", &format!("['file://{uri}']"), ""])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
 }
 
 /// Opens the folder of an incident's pictures or video, or the save folder.
@@ -336,7 +317,7 @@ fn main() {
                 // Opening the app starts the service if it is installed.
                 // Arming stays manual.
                 if status().is_none() {
-                    let _ = Command::new("systemctl").args(["--user", "start", "nosysnooperd.service"]).status();
+                    platform::start_service();
                 }
                 loop {
                     std::thread::sleep(Duration::from_millis(250));

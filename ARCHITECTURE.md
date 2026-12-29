@@ -29,14 +29,25 @@ flowchart TD
 | `crates/nosysnooper-storage` | SQLite, encrypted evidence, delivery queue |
 | `crates/nosysnooper-security` | PIN hashing, encryption, tokens |
 | `crates/nosysnooper-notifications` | TLS identity, network server, relay client |
-| `crates/nosysnooper-daemon` | `nosysnooperd`: engine, save folder, system volume (`sound.rs`), intruder tests (`drill.rs`) |
+| `crates/nosysnooper-daemon` | `nosysnooperd`: engine, save folder, intruder tests (`drill.rs`) |
 | `crates/nosysnooper-cli` | The `nosysnooper` command |
 | `crates/nosysnooper-relay` | Optional store-and-forward server |
 | `apps/desktop` | Tauri window, tray icon, in-app manual |
 | `apps/android` | Phone app |
 
-A port to another system replaces the detect and camera crates and
-`system.rs` in the daemon.
+Code that depends on the operating system is kept apart. A port to another
+system adds its own version beside each Linux one.
+
+| Linux code | Job |
+|---|---|
+| `crates/nosysnooper-daemon/src/platform/linux` | Lock, suspend, notifications, sensors, ports, volume, shortcuts, local socket, private files |
+| `crates/nosysnooper-camera/src/linux.rs` | V4L2 cameras |
+| `crates/nosysnooper-cli/src/platform` | Local socket, local time, terminal |
+| `apps/desktop/src-tauri/src/platform` | Local socket, service control, notifications, opening files |
+| `crates/nosysnooper-detect` | The whole crate |
+
+Alarm playback, private file permissions and the camera path check in the
+settings are not yet separated.
 
 ## Why two services
 

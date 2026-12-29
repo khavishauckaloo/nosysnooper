@@ -1,0 +1,59 @@
+//! Ubuntu with GNOME.
+
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+pub type Stream = UnixStream;
+
+pub fn connect(socket: PathBuf) -> std::io::Result<Stream> {
+    UnixStream::connect(socket)
+}
+
+pub fn runtime_dir() -> Option<PathBuf> {
+    std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("nosysnooper"))
+}
+
+fn service(action: &str) {
+    let _ = Command::new("systemctl").args(["--user", action, "nosysnooperd.service"]).status();
+}
+
+pub fn start_service() {
+    service("start");
+}
+
+pub fn stop_service() {
+    service("stop");
+}
+
+pub fn notify(text: &str) {
+    let _ = Command::new("notify-send").args(["--app-name=NosySnooper", "--icon=nosysnooper", "--", text]).status();
+}
+
+/// A command that runs one of the installed scripts.
+pub fn script(path: &str) -> Command {
+    let mut command = Command::new("sh");
+    command.arg(path);
+    command
+}
+
+pub fn open_with_desktop(path: &str) -> Result<(), String> {
+    let mut child = Command::new("xdg-open").arg(path).spawn().map_err(|e| format!("Could not open it: {e}"))?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
+/// Asks the file manager to open the folder with this file selected.
+pub fn show_in_file_manager(path: &str) -> bool {
+    let uri: String = path
+        .bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"/-._~".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") })
+        .collect();
+    Command::new("gdbus")
+        .args(["call", "--session", "--timeout", "5", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1"])
+        .args(["--method", "org.freedesktop.FileManager1.ShowItems", &format!("['file://{uri}']"), ""])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}

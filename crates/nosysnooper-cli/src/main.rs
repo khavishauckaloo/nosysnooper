@@ -4,6 +4,7 @@
 mod client;
 mod commands;
 mod fmt;
+mod platform;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use client::{exit, Client, Fail};
@@ -244,9 +245,7 @@ fn run(cli: Cli) -> Result<u8, Fail> {
 }
 
 fn main() -> ExitCode {
-    // End quietly when piped into something like `head`.
-    // SAFETY: restoring the default disposition.
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    platform::end_quietly_on_closed_pipe();
     let cli = Cli::parse();
     let json = cli.json;
     match run(cli) {

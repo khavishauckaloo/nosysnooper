@@ -4,7 +4,7 @@
 //! or off with the PIN. There is no other remote command.
 
 use nosysnooper_core::{Port, PortTrigger};
-use crate::watch;
+use crate::platform::watch;
 use crate::media;
 use nosysnooper_alarm::{wav, Tone};
 use nosysnooper_core::Sound;

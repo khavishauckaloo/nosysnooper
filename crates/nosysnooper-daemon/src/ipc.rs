@@ -1,18 +1,16 @@
 //! Local control socket for the desktop app and the `nosysnooper` command. Only the same
 //! user may connect. Anything that changes or destroys something needs the PIN.
 
-use crate::shortcuts;
+use crate::platform::{files, local, shortcuts, system, watch};
 use nosysnooper_core::{shortcut, Port};
 use crate::engine::Engine;
 use crate::net::Net;
-use crate::{auth, drill, media, system, watch};
+use crate::{auth, drill, media};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use nosysnooper_core::{Config, Incident, IncidentKind, Source};
 use nosysnooper_storage::Store;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::Arc;
 
 pub struct Fail {
@@ -26,21 +24,8 @@ impl<E: std::fmt::Display> From<E> for Fail {
     }
 }
 
-fn peer_is_me(s: &UnixStream) -> bool {
-    let mut cred = libc::ucred { pid: 0, uid: u32::MAX, gid: 0 };
-    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
-    // SAFETY: `cred` and `len` describe a buffer of the right size.
-    let ok = unsafe {
-        libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&mut cred as *mut libc::ucred).cast(), &mut len) == 0
-    };
-    ok && cred.uid == unsafe { libc::getuid() }
-}
-
-pub fn serve(listener: UnixListener, engine: Arc<Engine>, net: Arc<Net>) {
-    for stream in listener.incoming().flatten() {
-        if !peer_is_me(&stream) {
-            continue;
-        }
+pub fn serve(streams: impl Iterator<Item = local::Stream>, engine: Arc<Engine>, net: Arc<Net>) {
+    for stream in streams {
         let (engine, net) = (engine.clone(), net.clone());
         std::thread::spawn(move || {
             let _ = client(stream, engine, net);
@@ -48,7 +33,7 @@ pub fn serve(listener: UnixListener, engine: Arc<Engine>, net: Arc<Net>) {
     }
 }
 
-fn client(stream: UnixStream, engine: Arc<Engine>, net: Arc<Net>) -> std::io::Result<()> {
+fn client(stream: local::Stream, engine: Arc<Engine>, net: Arc<Net>) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut out = stream;
     loop {
@@ -70,8 +55,7 @@ fn client(stream: UnixStream, engine: Arc<Engine>, net: Arc<Net>) -> std::io::Re
         let sent = out.write_all(format!("{reply}\n").as_bytes());
         // Only after replying, or the process can exit before the caller hears.
         if stop {
-            // SAFETY: signalling our own process; handled as a normal stop.
-            unsafe { libc::kill(libc::getpid(), libc::SIGTERM) };
+            local::stop_self();
         }
         sent?;
     }
@@ -140,7 +124,7 @@ fn describe(store: &Store, i: &Incident) -> Value {
 fn export(store: &Store, id: &str) -> Result<std::path::PathBuf, Fail> {
     let incident = store.incident(id)?.ok_or_else(|| not_found("No such incident"))?;
     // The destination is fixed so this cannot write anywhere else.
-    let dir = std::path::PathBuf::from(std::env::var("HOME")?).join("Downloads").join(format!("nosysnooper-{}", incident.id));
+    let dir = files::home().ok_or_else(|| not_found("No home folder"))?.join("Downloads").join(format!("nosysnooper-{}", incident.id));
     std::fs::create_dir_all(&dir)?;
     nosysnooper_storage::write_private(&dir.join("incident.json"), &serde_json::to_vec_pretty(&incident)?)?;
     if let Some(p) = store.photo(id)? {
@@ -584,8 +568,8 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
             json!({
                 "input": input,
                 "os": os,
-                "desktop": std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "unknown".into()),
-                "session": std::env::var("XDG_SESSION_TYPE").unwrap_or_else(|_| "unknown".into()),
+                "desktop": system::desktop().0,
+                "session": system::desktop().1,
                 "data_dir": engine.data_dir,
                 "log": g.log,
             })

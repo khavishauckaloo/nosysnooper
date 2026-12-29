@@ -19,7 +19,7 @@ pub fn suspend() -> bool {
 /// A notification that takes itself away after `close_after`, or stays when
 /// there is a problem the owner must not miss.
 pub fn notify(text: &str, close_after: Option<std::time::Duration>) {
-    let Ok(child) = Command::new("notify-send").args(["--transient", "--print-id", "--", text]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return };
+    let Ok(child) = Command::new("notify-send").args(["--app-name=NosySnooper", "--icon=nosysnooper", "--transient", "--print-id", "--", text]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return };
     std::thread::spawn(move || {
         let Ok(o) = child.wait_with_output() else { return };
         let id = String::from_utf8_lossy(&o.stdout).trim().to_string();
@@ -96,11 +96,8 @@ pub fn suspended_ms() -> i64 {
     read(libc::CLOCK_BOOTTIME) - read(libc::CLOCK_MONOTONIC)
 }
 
-pub fn human_duration(ms: i64) -> String {
-    let s = (ms / 1000).max(0);
-    match s {
-        0..=59 => format!("{s} seconds"),
-        60..=3599 => format!("{} min {} s", s / 60, s % 60),
-        _ => format!("{} h {} min", s / 3600, s / 60 % 60),
-    }
+/// The desktop and session type, for the diagnostics page.
+pub fn desktop() -> (String, String) {
+    let read = |name| std::env::var(name).unwrap_or_else(|_| "unknown".into());
+    (read("XDG_CURRENT_DESKTOP"), read("XDG_SESSION_TYPE"))
 }

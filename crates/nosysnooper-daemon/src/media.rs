@@ -1,10 +1,10 @@
 //! `NosySnooper/Photos` and `NosySnooper/Videos` in the home folder. These copies are
 //! ordinary files, so they can be opened and shared like any other.
 
-use std::fs::OpenOptions;
 use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use crate::platform::files;
+pub use crate::platform::files::{free_bytes, stamp};
 
 pub const APP_FOLDER: &str = "NosySnooper";
 pub const PHOTOS: &str = "Photos";
@@ -30,7 +30,7 @@ impl Kind {
 }
 
 pub fn root() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/tmp".into()).join(APP_FOLDER)
+    files::home().unwrap_or_else(|| "/tmp".into()).join(APP_FOLDER)
 }
 
 /// Creates the folder and its subfolders, and checks they can be written to.
@@ -38,23 +38,12 @@ pub fn prepare() -> Result<PathBuf, String> {
     let root = root();
     for sub in [PHOTOS, VIDEOS, SOUNDS] {
         let dir = root.join(sub);
-        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+        files::create_private_dirs(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
         let test = dir.join(".write-test");
         std::fs::write(&test, b"").map_err(|e| format!("Cannot write to {}: {e}", dir.display()))?;
         let _ = std::fs::remove_file(test);
     }
     Ok(root)
-}
-
-pub fn stamp(ms: i64) -> String {
-    let secs = (ms / 1000) as libc::time_t;
-    // SAFETY: both pointers are valid for the duration of the call.
-    let t = unsafe {
-        let mut t: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&secs, &mut t);
-        t
-    };
-    format!("{:04}-{:02}-{:02}_{:02}-{:02}-{:02}", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec)
 }
 
 /// `name`, or `name_2` and so on if it is taken.
@@ -69,7 +58,7 @@ fn unused(dir: &Path, stem: &str, ext: &str) -> Result<PathBuf, String> {
 /// A new folder for one incident's pictures or video parts, named after when it began.
 pub fn new_folder(kind: Kind, at_ms: i64) -> Result<PathBuf, String> {
     let dir = unused(&prepare()?.join(kind.folder()), &stamp(at_ms), "")?;
-    std::fs::DirBuilder::new().mode(0o700).create(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    files::create_private_dir(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     Ok(dir)
 }
 
@@ -79,11 +68,7 @@ pub fn new_file_in(dir: &Path, ext: &str, at_ms: i64) -> Result<PathBuf, String>
 
 pub fn write_photo(dir: &Path, at_ms: i64, jpeg: &[u8]) -> Result<PathBuf, String> {
     let path = new_file_in(dir, "jpg", at_ms)?;
-    OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&path)
+    files::create_private_file(&path)
         .and_then(|mut f| f.write_all(jpeg))
         .map_err(|e| format!("Could not write {}: {e}", path.display()))?;
     Ok(path)
@@ -177,24 +162,10 @@ pub fn add_sound(from: &Path) -> Result<String, String> {
     }
     let stem: String = from.file_stem().and_then(|s| s.to_str()).unwrap_or("alarm").chars().filter(|c| !c.is_control()).take(80).collect();
     let path = unused(&sounds_dir()?, stem.trim_start_matches('.'), &format!(".{kind}"))?;
-    OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&path)
+    files::create_private_file(&path)
         .and_then(|mut f| f.write_all(&data))
         .map_err(|e| format!("{shown} could not be saved: {e}"))?;
     Ok(path.file_name().and_then(|n| n.to_str()).unwrap_or(shown).to_string())
-}
-
-/// Free space where `path` is, in bytes.
-pub fn free_bytes(path: &Path) -> Option<u64> {
-    let c = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).ok()?;
-    // SAFETY: a valid C string and a zeroed struct to fill in.
-    unsafe {
-        let mut s: libc::statvfs = std::mem::zeroed();
-        (libc::statvfs(c.as_ptr(), &mut s) == 0).then(|| s.f_bavail as u64 * s.f_frsize as u64)
-    }
 }
 
 #[cfg(test)]

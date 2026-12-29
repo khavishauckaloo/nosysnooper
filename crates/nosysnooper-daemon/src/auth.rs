@@ -91,11 +91,7 @@ pub fn set(store: &Store, new: &str, current: Option<&str>, recovery: Option<&st
 /// `sudo nosysnooper-reset-pin` leaves a root-owned file. It is honoured once, and
 /// only if newer than the PIN.
 pub fn apply_root_reset(store: &Store) -> bool {
-    use std::os::unix::fs::MetadataExt;
     let Ok(Some(p)) = store.get::<Pin>("pin") else { return false };
-    // SAFETY: getuid cannot fail.
-    let path = format!("/var/lib/nosysnooper/reset/{}", unsafe { libc::getuid() });
-    let Ok(m) = std::fs::metadata(path) else { return false };
-    let newer = m.mtime() * 1000 + m.mtime_nsec() / 1_000_000 > p.set_ms;
-    m.uid() == 0 && newer && store.remove("pin").is_ok() && store.remove("lockout").is_ok()
+    let newer = crate::platform::local::admin_reset_ms().is_some_and(|at| at > p.set_ms);
+    newer && store.remove("pin").is_ok() && store.remove("lockout").is_ok()
 }
