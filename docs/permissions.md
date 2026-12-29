@@ -20,3 +20,15 @@ authentication dialog.
 Android: internet, notifications, a foreground service, start at boot, and an
 optional exemption from battery optimisation. The camera is used only while
 scanning the pairing code. No location access.
+
+## Windows
+
+Everything runs as the signed-in user; nothing is installed as a system service.
+
+| What | Why |
+|---|---|
+| Low-level keyboard and mouse hooks | Notice input while armed. Only the kind of input is passed on, never the key |
+| Camera and audio | Photos, video and the alarm |
+| Named pipe limited to your account | The app and command line talk to the service |
+| `%LOCALAPPDATA%\NosySnooper` and `NosySnooper` in your user folder | Data, photos and videos |
+| Administrator | `reset-pin.ps1` only |

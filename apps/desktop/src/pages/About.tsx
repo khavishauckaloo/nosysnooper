@@ -1,3 +1,4 @@
+import { isWindows } from "../os";
 import { type Status } from "../api";
 import { Logo, usePoll, when } from "../ui";
 
@@ -21,9 +22,15 @@ export default function About({ status }: { status: Status }) {
       </div>
       <h2>Troubleshooting</h2>
       <ul className="help">
-        <li>Input permission problem: <code>sudo usermod -aG nosysnooper $USER</code>, then log out and in.</li>
-        <li>Input service stopped: <code>sudo systemctl restart nosysnooper-input</code></li>
-        <li>Service logs: <code>journalctl --user -u nosysnooperd</code></li>
+        {isWindows ? <>
+          <li>Service not running: open NosySnooper again, or sign out and in.</li>
+          <li>Camera not found or refused: in Windows Settings, Privacy and security, Camera, let desktop apps use the camera.</li>
+          <li>No notifications: check that Do not disturb is off and NosySnooper is allowed under Settings, System, Notifications.</li>
+        </> : <>
+          <li>Input permission problem: <code>sudo usermod -aG nosysnooper $USER</code>, then log out and in.</li>
+          <li>Input service stopped: <code>sudo systemctl restart nosysnooper-input</code></li>
+          <li>Service logs: <code>journalctl --user -u nosysnooperd</code></li>
+        </>}
         <li>Camera busy: a video call is using it. Incidents are still recorded and sent without a photo.</li>
       </ul>
       <h2>Recent log</h2>

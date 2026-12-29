@@ -20,12 +20,12 @@ pub fn load_or_create(dir: &Path) -> Result<Identity> {
         let ck = rcgen::generate_simple_self_signed(vec!["nosysnooper.local".to_string()])?;
         std::fs::write(&cert_path, ck.cert.pem())?;
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
         let _ = std::fs::remove_file(&key_path);
-        std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        options
             .open(&key_path)?
             .write_all(ck.key_pair.serialize_pem().as_bytes())?;
     }

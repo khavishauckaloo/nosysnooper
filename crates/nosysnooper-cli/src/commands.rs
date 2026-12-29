@@ -1,10 +1,10 @@
+use crate::platform;
 use crate::client::{exit, Client, Fail};
 use crate::fmt::{clean, day_start, table, time};
 use crate::*;
 use nosysnooper_core::{now_ms, Config};
 use serde_json::{json, Value};
 use std::io::{IsTerminal, Write};
-use std::process::{Command as Process, Stdio};
 use std::time::Duration;
 
 fn s(v: &Value) -> &str {
@@ -68,17 +68,6 @@ fn state_line(st: &Value) -> String {
         out += " (protection is active)";
     }
     out
-}
-
-fn unit_state(args: &[&str]) -> String {
-    Process::new("systemctl")
-        .args(args)
-        .stderr(Stdio::null())
-        .output()
-        .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "unknown".into())
 }
 
 fn status(client: &Client, cli: &Cli) -> Result<u8, Fail> {
@@ -424,11 +413,12 @@ fn service(client: &Client, cli: &Cli, action: ServiceCmd) -> Result<u8, Fail> {
     let verb = match action {
         ServiceCmd::Status => {
             let daemon = client.get("status").is_ok();
+            let [user_service, input_service, start_on_login] = platform::service_states();
             let r = json!({
                 "daemon_responding": daemon,
-                "user_service": unit_state(&["--user", "is-active", "nosysnooperd.service"]),
-                "input_service": unit_state(&["is-active", "nosysnooper-input.service"]),
-                "start_on_login": unit_state(&["--user", "is-enabled", "nosysnooperd.service"]),
+                "user_service": user_service,
+                "input_service": input_service,
+                "start_on_login": start_on_login,
             });
             done(cli, r, |r| {
                 println!("Background service   {} (responding: {})", s(&r["user_service"]), if r["daemon_responding"] == true { "yes" } else { "no" });
@@ -446,17 +436,13 @@ fn service(client: &Client, cli: &Cli, action: ServiceCmd) -> Result<u8, Fail> {
         && client.get("status").is_ok_and(|s| s["state"]["name"] != "disarmed") {
             return Err(Fail::new("error", "Protection is on. Run `nosysnooper disarm` first."));
         }
-    let ok = Process::new("systemctl").args(["--user", verb, "nosysnooperd.service"]).status().is_ok_and(|s| s.success());
-    if !ok {
-        return Err(Fail::new("error", format!("systemctl could not {verb} nosysnooperd.service.")));
-    }
+    platform::control_service(verb).map_err(|e| Fail::new("error", e))?;
     done(cli, json!({ "action": verb }), |_| println!("Done."))
 }
 
 fn logs(client: &Client, cli: &Cli, lines: usize, journal: bool) -> Result<u8, Fail> {
     if journal {
-        let st = Process::new("journalctl").args(["--user", "-u", "nosysnooperd", "--no-pager", "-n", &lines.to_string()]).status()?;
-        return Ok(if st.success() { 0 } else { exit::ERROR });
+        return Ok(if platform::journal(lines)? { 0 } else { exit::ERROR });
     }
     let log = client.get("diagnostics")?["log"].as_array().cloned().unwrap_or_default();
     let skip = log.len().saturating_sub(lines);

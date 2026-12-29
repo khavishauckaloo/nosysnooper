@@ -1,6 +1,8 @@
+import { superKey } from "./os";
+
 /** `<Control><Alt>v` as people read it. */
 export const readable = (shortcut: string) =>
-  shortcut.replace(/<(\w+)>/g, (_, m: string) => `${m === "Control" ? "Ctrl" : m} + `).replace(/.$/, (k) => k.toUpperCase());
+  shortcut.replace(/<(\w+)>/g, (_, m: string) => `${m === "Control" ? "Ctrl" : m === "Super" ? superKey : m} + `).replace(/.$/, (k) => k.toUpperCase());
 
 /** The shortcut for a key press, or null while only modifiers are held or the key cannot be used. */
 export function fromKeys(e: { code: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }): string | null {

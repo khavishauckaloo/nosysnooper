@@ -3,7 +3,6 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -28,7 +27,11 @@ pub struct AviWriter {
 
 impl AviWriter {
     pub fn create(path: &Path, width: u32, height: u32, fps: u32) -> io::Result<Self> {
-        let file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let file = options.open(path)?;
         let now = Instant::now();
         let mut w = Self { file, width, height, index: Vec::new(), largest: 0, end: MOVI + 12, started: now, synced: now, fps: fps.max(1) };
         let header = w.header(0, w.fps * 1000);

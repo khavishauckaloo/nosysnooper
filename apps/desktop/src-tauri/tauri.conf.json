@@ -13,5 +13,5 @@
     "windows": [{ "title": "NosySnooper", "visible": false, "width": 1100, "height": 780, "minWidth": 720, "minHeight": 600 }],
     "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
   },
-  "bundle": { "active": true, "targets": ["deb"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png"] }
+  "bundle": { "active": true, "targets": ["deb"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"] }
 }

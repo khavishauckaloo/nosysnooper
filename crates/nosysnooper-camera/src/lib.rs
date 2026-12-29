@@ -11,8 +11,10 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 
-#[cfg(not(target_os = "linux"))]
-compile_error!("NosySnooper is not yet available for this operating system.");
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::*;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum CameraError {
@@ -41,6 +43,7 @@ fn size(quality: Quality) -> (u32, u32, u8) {
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn yuyv_to_jpeg(data: &[u8], width: u32, height: u32, quality: u8) -> Result<Vec<u8>, CameraError> {
     let pixels = width as usize * height as usize;
     if width > u16::MAX.into() || height > u16::MAX.into() || data.len() < pixels * 2 {

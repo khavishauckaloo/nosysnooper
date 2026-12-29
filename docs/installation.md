@@ -1,4 +1,18 @@
-# Installation (Ubuntu)
+# Installation
+
+## Windows 10 and 11
+Run `NosySnooper-1.0.0-setup.exe` from the latest release. It installs to
+`%LOCALAPPDATA%\Programs\NosySnooper` without administrator rights. The window
+needs the Microsoft Edge WebView2 Runtime, which Windows 11 and most Windows 10
+computers already have. To use a phone, allow `nosysnooperd` through the firewall
+on private networks. To remove it, use **Settings**, then **Uninstall**.
+
+To build the installer on Windows, install Rust, Node and NSIS, then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+The setup file is written to `dist\NosySnooper-setup.exe`.
 
 ## Computer, from the package
 Download the `.deb` from the latest release, then:

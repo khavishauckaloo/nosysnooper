@@ -28,3 +28,8 @@ While armed the tray icon is hidden, so that an intruder
 does not see that the computer is watched. Arming shows only a brief
 "Done". The app and service keep their own names, and the camera light works as usual. Tell people who share the computer, and check local rules
 about photographing and filming them.
+
+On Windows, anyone at an unlocked computer can also end the service in Task
+Manager or remove NosySnooper from Windows Settings without the PIN. There is no
+separate input service: the hooks run inside `nosysnooperd`. Lock the screen when
+arming.

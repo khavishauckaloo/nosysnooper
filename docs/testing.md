@@ -100,3 +100,30 @@ Recovery
 - [ ] Grace period: countdown on sign-in screen, Overview and phone, then one short alarm at full volume, also on a phone with the screen off and the app closed, and with the computer muted
 - [ ] `systemctl --user kill -s KILL nosysnooperd`: it restarts and reports
 - [ ] `pkexec nosysnooper-reset-pin $USER` shows a dialog, and the app then asks for a new PIN
+
+## Windows
+
+Setup
+- [ ] The setup file installs without administrator rights and opens the app
+- [ ] The window shows, the PIN can be created, and the Overview reports no problem
+- [ ] The tray icon appears while protection is off and goes at once when armed
+- [ ] After a restart, nothing starts unless "Start in the background when I log in" is on
+
+Detection and camera
+- [ ] Keyboard, mouse and touchpad each create an incident, with the screen unlocked and locked
+- [ ] Test now takes a clear picture; video records and plays
+- [ ] A covered lens raises the camera view alert, if on
+- [ ] Charger, USB, screen cable, headphones, network cable and SD card raise alerts as set
+- [ ] With the lid action set to "Do nothing", closing the lid raises an alert and the computer stays awake
+- [ ] Wi-Fi off raises an alert, if on
+
+Response
+- [ ] The alarm plays on the speakers at the set volume, with headphones plugged in, and the volume is restored
+- [ ] Arming locks the screen when that option is on; Windows+L arms when that option is on
+- [ ] "Arming in N s" and "Done" notifications show the name and icon
+- [ ] Ctrl+Alt+V opens the app and Ctrl+Alt+A arms
+
+Phone and removal
+- [ ] The phone pairs, shows incidents with pictures, and arms and disarms
+- [ ] Settings, Uninstall asks for the PIN and removes the program; incidents are kept unless chosen
+- [ ] `reset-pin.ps1` run as administrator clears the PIN; run without administrator rights it does not

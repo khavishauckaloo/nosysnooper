@@ -6,5 +6,7 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 
-#[cfg(not(target_os = "linux"))]
-compile_error!("NosySnooper is not yet available for this operating system.");
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::*;

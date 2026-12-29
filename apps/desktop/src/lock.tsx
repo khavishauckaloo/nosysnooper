@@ -1,3 +1,4 @@
+import { PinReset } from "./os";
 import { useState, type ReactNode } from "react";
 import { call, signIn, type ApiError, type Status } from "./api";
 import { Logo, type Notify } from "./ui";
@@ -117,7 +118,7 @@ export function Login({ status, notify, unlocked, reset }: { status: Status; not
           <Pin label="New PIN again" value={f.again} onChange={(v) => setF({ ...f, again: v })} />
           {error && <p className="note error" role="alert">{error}</p>}
           <button className="btn pri" disabled={busy || !f.recovery || !f.next || !f.again}>Reset PIN</button>
-          <p className="mut">No recovery code? Run <code>sudo nosysnooper-reset-pin $USER</code> in a terminal, then create a new PIN here.</p>
+          <p className="mut">No recovery code? To clear the PIN, <PinReset />, then create a new PIN here.</p>
         </form>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); login(); }}>

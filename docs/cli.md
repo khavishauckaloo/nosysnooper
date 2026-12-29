@@ -4,6 +4,8 @@
 no security logic of its own, so both always show the same state, and the
 service keeps running after a command exits.
 
+On Windows it is `%LOCALAPPDATA%\Programs\NosySnooper\nosysnooper.exe`.
+
 `install.sh` puts it in `/usr/local/bin`, with completions for bash, zsh and
 fish. Open a new terminal after installing.
 

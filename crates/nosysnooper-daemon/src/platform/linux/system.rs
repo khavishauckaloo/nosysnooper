@@ -101,3 +101,8 @@ pub fn desktop() -> (String, String) {
     let read = |name| std::env::var(name).unwrap_or_else(|_| "unknown".into());
     (read("XDG_CURRENT_DESKTOP"), read("XDG_SESSION_TYPE"))
 }
+
+pub fn os_name() -> String {
+    let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+    os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("Linux").trim_matches('"').to_string()
+}

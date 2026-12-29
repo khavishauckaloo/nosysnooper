@@ -1,3 +1,4 @@
+import { isWindows, PinReset, superKey } from "../os";
 import { Icon } from "../ui";
 import overview from "../../../../docs/screenshots/overview.png";
 import incidents from "../../../../docs/screenshots/incidents.png";
@@ -32,7 +33,7 @@ export default function Manual({ go }: { go: (p: string) => void }) {
       <ul>
         <li>Arming protection locks the app at once. So does the <b>Lock</b> button at the foot of the sidebar, and closing the window while protection is on.</li>
         <li>Five wrong tries lock sign-in for a minute.</li>
-        <li><b>Forgot PIN?</b> takes the recovery code and a new PIN. Without the code, run <code>sudo nosysnooper-reset-pin $USER</code> in a terminal, then create a new PIN.</li>
+        <li><b>Forgot PIN?</b> takes the recovery code and a new PIN. Without the code, <PinReset />, then create a new PIN.</li>
         <li>Change the PIN in {to("settings", "Settings")}. It cannot be removed.</li>
       </ul>
       <Shot src={locked} alt="The locked app" />
@@ -69,7 +70,7 @@ export default function Manual({ go }: { go: (p: string) => void }) {
       <Shot src={shortcuts} alt="Keyboard shortcut settings" />
 
       <h2><Icon name="lock" />Arm when the screen locks</h2>
-      <p>In {to("protection", "Protection")}, turn on <b>Arm when I lock the screen</b> (Super+L or the lock button), or <b>Arm when the screen locks by itself</b>. Both are off at first. No “Done” is shown.</p>
+      <p>In {to("protection", "Protection")}, turn on <b>Arm when I lock the screen</b> ({superKey}+L or the lock button), or <b>Arm when the screen locks by itself</b>. Both are off at first. No “Done” is shown.</p>
       <p>Unlocking does not disarm, and typing your password counts as activity. To return quietly, disarm from your phone first.</p>
       <Shot src={arming} alt="Arming when the screen locks" />
 
@@ -158,7 +159,9 @@ export default function Manual({ go }: { go: (p: string) => void }) {
         <li><b>Degraded:</b> the input service is not running, so nothing is detected.</li>
         <li><b>Camera view alert with nothing covering it:</b> the room became much darker.</li>
         <li><b>No photo:</b> another app may be using the camera. The incident is still recorded.</li>
-        <li><b>Forgotten PIN:</b> use the recovery code, or run <code>sudo nosysnooper-reset-pin $USER</code>.</li>
+        {isWindows && <li><b>Closing the lid:</b> set it to “Do nothing” in Windows power settings, or the computer sleeps.</li>}
+        {isWindows && <li><b>At the Windows lock screen:</b> typing and mouse use are detected, without saying which of the two.</li>}
+        <li><b>Forgotten PIN:</b> use the recovery code, or <PinReset />.</li>
       </ul>
     </div>
   );

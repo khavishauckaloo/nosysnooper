@@ -30,10 +30,26 @@ pub fn notify(text: &str) {
     let _ = Command::new("notify-send").args(["--app-name=NosySnooper", "--icon=nosysnooper", "--", text]).status();
 }
 
-/// A command that runs one of the installed scripts.
-pub fn script(path: &str) -> Command {
+/// /usr/local from source; the .deb build sets NOSYSNOOPER_PREFIX to /usr.
+const PREFIX: &str = match option_env!("NOSYSNOOPER_PREFIX") {
+    Some(p) => p,
+    None => "/usr/local",
+};
+
+pub fn uninstaller() -> Result<PathBuf, String> {
+    let script = PathBuf::from(format!("{PREFIX}/lib/nosysnooper/uninstall.sh"));
+    if !script.exists() {
+        return Err("The uninstaller is not installed. Run packaging/uninstall.sh from the NosySnooper folder.".into());
+    }
+    Ok(script)
+}
+
+pub fn uninstall_command(script: &std::path::Path, delete_data: bool) -> Command {
     let mut command = Command::new("sh");
-    command.arg(path);
+    command.arg(script);
+    if delete_data {
+        command.arg("--delete-data");
+    }
     command
 }
 

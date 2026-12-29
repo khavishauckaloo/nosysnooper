@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/version-1.0.0-4682b4" alt="Version">
   <a href="https://github.com/khavishauckaloo/nosysnooper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache License 2.0"></a>
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Linux">
+  <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="Windows">
 </p>
 
 <p align="center">
@@ -54,7 +55,7 @@ take pictures, sound an alarm and alert your phone.
 
 | Question | Answer |
 |---|---|
-| Which computers? | Linux with the GNOME desktop, such as Ubuntu |
+| Which computers? | Linux with the GNOME desktop, such as Ubuntu, and Windows 10 or 11 |
 | Which phones? | Android 8 or newer (optional) |
 | Is an account needed? | No |
 | Where is my data? | On your computer and your own phone |
@@ -74,7 +75,18 @@ sudo apt install ./nosysnooper_1.0.0_amd64.deb
 
 Restart the computer once before using it.
 
-### From source
+### Windows 10 and 11
+
+Download `NosySnooper-1.0.0-setup.exe` from the
+[latest release](https://github.com/khavishauckaloo/nosysnooper/releases/latest)
+and open it. It installs for the signed-in user and needs no administrator rights.
+
+| Windows asks | What to do |
+|---|---|
+| "Windows protected your PC" | The installer is not code signed. Choose **More info**, then **Run anyway** |
+| Firewall access for `nosysnooperd` | Allow it on private networks, to use a phone |
+
+### From source (Linux)
 
 ```bash
 git clone https://github.com/khavishauckaloo/nosysnooper.git
@@ -222,11 +234,23 @@ The full guide is inside the app, under **Manual**.
 | Limits | Someone who can run commands as you can stop NosySnooper. See the [threat model](docs/threat-model.md). |
 | Privacy | Tell people who share the computer, and follow local rules about filming. |
 
+## Differences on Windows
+
+| Area | On Windows |
+|---|---|
+| Lid | Set "When I close the lid" to **Do nothing** in Power Options, or the computer sleeps |
+| Lock screen | Typing and mouse use are noticed, without saying which of the two |
+| Type-C | Not detected. USB devices plugged into it are |
+| Keyboard shortcuts | Work while NosySnooper is running |
+| Uninstall without the app | Windows Settings removes it without asking for the PIN. Lock the screen when arming |
+| Forgotten PIN and recovery code | Run `reset-pin.ps1` from the program folder in PowerShell opened as administrator |
+| Command line | `%LOCALAPPDATA%\Programs\NosySnooper\nosysnooper.exe` |
+
 ## Updating and uninstalling
 
 | Task | How |
 |---|---|
-| Update | Disarm, then install the new `.deb`, or run `./install.sh` in the new folder. Your data is kept. |
+| Update | Disarm, then install the new `.deb` or Windows setup, or run `./install.sh` in the new folder. Your data is kept. |
 | Switch between the two | Uninstall one before installing the other |
 | Uninstall | **Settings**, then **Uninstall**. Incidents are kept unless you say otherwise. |
 
@@ -248,6 +272,7 @@ More in [troubleshooting](docs/troubleshooting.md).
 |---|---|
 | Pictures and video | `~/NosySnooper/Photos` and `~/NosySnooper/Videos` |
 | Incidents and settings | `~/.local/share/nosysnooper` |
+| On Windows | `NosySnooper` in your user folder, and `%LOCALAPPDATA%\NosySnooper` |
 
 To keep a copy, copy both folders.
 

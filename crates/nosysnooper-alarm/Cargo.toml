@@ -7,3 +7,6 @@ authors.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rodio = { version = "0.20", default-features = false, features = ["wav", "mp3", "vorbis", "flac"] }

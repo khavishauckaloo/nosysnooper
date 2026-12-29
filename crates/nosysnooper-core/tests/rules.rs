@@ -129,7 +129,9 @@ fn settings_that_would_break_protection_are_refused() {
         assert!(c.validate().is_err(), "case {n}");
     }
     let mut c = ok.clone();
-    c.camera_path = Some("/dev/video2".into());
+    // A camera is written the way this system names it.
+    let camera = if cfg!(windows) { r"\\?\usb#vid_04f2&pid_b6d9#camera" } else { "/dev/video2" };
+    c.camera_path = Some(camera.into());
     for url in ["https://example.com", "http://127.0.0.1:8", "http://localhost:8"] {
         c.relay_url = Some(url.into());
         assert_eq!(c.validate(), Ok(()), "{url}");

@@ -5,7 +5,6 @@ use rusqlite::{params, Connection, OptionalExtension};
 use nosysnooper_core::{now_ms, AlarmStatus, CaptureStatus, Config, Incident};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 const SCHEMA: &str = include_str!("schema.sql");
@@ -50,8 +49,22 @@ pub struct Store {
 }
 
 fn private_dir(p: &Path) -> Result<()> {
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(p)?;
+    let mut folder = std::fs::DirBuilder::new();
+    folder.recursive(true);
+    // On Windows the user's profile folders are already private to the user.
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
+    folder.create(p)?;
     Ok(())
+}
+
+/// Options for a file only this user can read.
+fn private_file() -> std::fs::OpenOptions {
+    #[allow(unused_mut)]
+    let mut options = std::fs::OpenOptions::new();
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
 }
 
 /// Write to a temporary file, sync, then rename, so a crash leaves either the
@@ -59,7 +72,7 @@ fn private_dir(p: &Path) -> Result<()> {
 pub fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     let tmp = path.with_extension("tmp");
     let _ = std::fs::remove_file(&tmp);
-    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+    let mut f = private_file().write(true).create_new(true).open(&tmp)?;
     f.write_all(data)?;
     f.sync_all()?;
     std::fs::rename(tmp, path)?;
@@ -81,7 +94,7 @@ impl Store {
             Err(e) => return Err(e.into()),
         };
         let db_path = dir.join("nosysnooper.db");
-        std::fs::OpenOptions::new().write(true).create(true).truncate(false).mode(0o600).open(&db_path)?;
+        private_file().write(true).create(true).truncate(false).open(&db_path)?;
         let db = Connection::open(db_path)?;
         db.execute_batch(SCHEMA)?;
         // Added after the first release. Failing means the column is there.
@@ -380,19 +393,20 @@ mod tests {
 
     #[test]
     fn photos_are_encrypted_and_deleted_with_the_incident() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = tmp("photo");
         let s = Store::open(&dir).unwrap();
         s.save_incident(&incident("a1", now_ms())).unwrap();
         s.save_photo("a1", b"JPEGDATA").unwrap();
         let file = dir.join("evidence/a1.enc");
         assert!(!std::fs::read(&file).unwrap().windows(8).any(|w| w == b"JPEGDATA"));
-        assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&file).unwrap().permissions()) & 0o777, 0o600);
         assert_eq!(s.photo("a1").unwrap().unwrap(), b"JPEGDATA");
         assert_eq!(s.incident("a1").unwrap().unwrap().capture, CaptureStatus::Captured);
         assert!(s.photo("../evidence.key").is_err());
         s.delete_incident("a1").unwrap();
         assert!(!file.exists());
+        drop(s);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -416,6 +430,7 @@ mod tests {
         assert_eq!(s.purge_older_than(30).unwrap(), 0);
         s.update_incident("unread", |i| i.report = false).unwrap();
         assert_eq!(s.purge_older_than(30).unwrap(), 1);
+        drop(s);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -435,6 +450,7 @@ mod tests {
         assert_eq!(s.unacked("d1", 0).unwrap().len(), 1);
         s.ack("d1", "a1").unwrap();
         assert!(s.unacked("d1", 0).unwrap().is_empty());
+        drop(s);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

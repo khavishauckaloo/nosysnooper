@@ -1,5 +1,7 @@
 //! nosysnooperd: the per-user background service.
 
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod auth;
 mod drill;
 mod engine;
@@ -19,6 +21,16 @@ fn env_path(name: &str, fallback: impl FnOnce() -> Option<PathBuf>) -> anyhow::R
 }
 
 fn main() -> anyhow::Result<()> {
+    // Used by the app on Windows, which has no program of its own for this.
+    #[cfg(windows)]
+    {
+        let mut args = std::env::args().skip(1);
+        if args.next().as_deref() == Some("--notify") {
+            platform::system::notify(&args.next().unwrap_or_default(), None);
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            return Ok(());
+        }
+    }
     local::private_by_default();
     let data = env_path("NOSYSNOOPER_DATA_DIR", local::data_dir)?;
     let runtime = env_path("NOSYSNOOPER_RUNTIME_DIR", local::runtime_dir)?;

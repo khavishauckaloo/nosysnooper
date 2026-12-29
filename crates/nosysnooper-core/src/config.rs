@@ -252,7 +252,12 @@ impl Config {
         check(self.lan_port >= 1024, "Port must be 1024 or higher")?;
         if let Some(p) = &self.camera_path {
             let n = p.strip_prefix("/dev/video").unwrap_or("");
-            check(!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()), "Camera must be a /dev/videoN device")?;
+            if cfg!(windows) {
+                // A Windows camera is named by its device link.
+                check(p.starts_with(r"\\?\") && p.len() <= 512, "That is not a camera")?;
+            } else {
+                check(!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()), "Camera must be a /dev/videoN device")?;
+            }
         }
         if let Some(u) = &self.relay_url {
             check(u.starts_with("https://") || u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost"), "Relay URL must use https")?;

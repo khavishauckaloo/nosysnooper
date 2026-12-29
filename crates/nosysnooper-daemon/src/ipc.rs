@@ -562,8 +562,7 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
                 Ok(c) => json!({ "ok": true, "detail": format!("{} input devices", c.devices) }),
                 Err(e) => json!({ "ok": false, "detail": e }),
             };
-            let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
-            let os = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("Linux").trim_matches('"').to_string();
+            let os = system::os_name();
             let g = engine.lock();
             json!({
                 "input": input,

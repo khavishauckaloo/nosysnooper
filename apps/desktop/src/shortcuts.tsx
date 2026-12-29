@@ -1,3 +1,4 @@
+import { isWindows, superKey } from "./os";
 import { useState } from "react";
 import { call, type Config } from "./api";
 import { attempt, usePoll, type Notify } from "./ui";
@@ -27,7 +28,7 @@ export default function Shortcuts({ config, saved, notify }: { config: Config; s
 
   return (
     <div className="card">
-      {desktop?.available === false && <p className="note warn">This desktop does not accept shortcuts from NosySnooper. They work on GNOME.</p>}
+      {desktop?.available === false && <p className="note warn">{isWindows ? "Windows did not accept shortcuts from NosySnooper." : "This desktop does not accept shortcuts from NosySnooper. They work on GNOME."}</p>}
       {ROWS.map(([k, taken, label, about]) => (
         <label className="row" key={k} data-setting={label}>
           <span><b>{label}</b><small>{about}{desktop?.[taken] && value(k) === config[k] ? ` Not working: already used by ${desktop[taken]}.` : ""}</small></span>
@@ -40,7 +41,7 @@ export default function Shortcuts({ config, saved, notify }: { config: Config; s
             }} />
         </label>
       ))}
-      <p className="mut">Click a box and press the keys: Ctrl, Alt or Super with a letter, a number or F1 to F12.</p>
+      <p className="mut">Click a box and press the keys: Ctrl, Alt or {superKey} with a letter, a number or F1 to F12.</p>
       <div className="cta">
         <button className="btn pri" disabled={!changed} onClick={() => save({ open_shortcut: value("open_shortcut"), arm_shortcut: value("arm_shortcut") }, "Shortcuts saved.")}>Save</button>
         <button className="btn" disabled={!changed} onClick={() => setDraft({})}>Cancel</button>

@@ -40,11 +40,15 @@ jobs:
           [ -n "$NOSYSNOOPER_KEYSTORE_PASSWORD" ] || { echo "Add the ANDROID_KEYSTORE_PASSWORD secret first."; exit 1; }
           ./apps/android/build.sh
       - run: ./packaging/build-deb.sh
+      # Built and tried on Windows by the tests above.
+      - uses: actions/download-artifact@v4
+        with: { name: nosysnooper-windows, path: windows }
       - name: Package
         run: |
           mkdir release
           git archive --prefix=nosysnooper/ -o "release/NosySnooper-$VERSION.zip" HEAD
           cp apps/android/build/nosysnooper.apk dist/*.deb release/
+          cp windows/NosySnooper-setup.exe "release/NosySnooper-$VERSION-setup.exe"
           (cd release && sha256sum ./* > SHA256SUMS)
       - name: Publish
         env:

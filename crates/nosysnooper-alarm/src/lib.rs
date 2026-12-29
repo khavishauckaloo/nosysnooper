@@ -3,10 +3,18 @@
 //! player so it follows the current output device.
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux::{spawn_custom, spawn_player};
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows::{spawn_custom, spawn_player};
 
 const RATE: u32 = 22_050;
 
@@ -69,31 +77,6 @@ fn ready_wav() -> Vec<u8> {
     out
 }
 
-fn spawn_player(file: &Path) -> std::io::Result<Child> {
-    let mut last = std::io::Error::other("no audio player found");
-    for player in ["pw-play", "paplay", "aplay"] {
-        match Command::new(player).arg(file).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-            Ok(c) => return Ok(c),
-            Err(e) => last = e,
-        }
-    }
-    Err(last)
-}
-
-/// A file the owner added. aplay is left out: it plays anything but WAV as noise.
-fn spawn_custom(file: &Path, volume: u8) -> std::io::Result<Child> {
-    let volume = u32::from(volume.min(100));
-    let players = [("pw-play", format!("--volume={:.2}", volume as f32 / 100.0)), ("paplay", format!("--volume={}", volume * 65536 / 100))];
-    let mut last = std::io::Error::other("no audio player found");
-    for (player, level) in players {
-        match Command::new(player).arg(level).arg(file).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-            Ok(c) => return Ok(c),
-            Err(e) => last = e,
-        }
-    }
-    Err(last)
-}
-
 pub struct Alarm {
     stop: Arc<AtomicBool>,
     active: Arc<AtomicBool>,
@@ -109,10 +92,9 @@ impl Alarm {
         let active = Arc::new(AtomicBool::new(true));
         let (s, a) = (stop.clone(), active.clone());
         std::thread::spawn(move || {
-            while !matches!(child.try_wait(), Ok(Some(_))) {
+            while child.finished().is_none() {
                 if s.load(Ordering::SeqCst) {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    child.stop();
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(50));
@@ -159,13 +141,12 @@ impl Alarm {
                     let ok = match playing {
                         Ok(mut child) => loop {
                             if stopped() {
-                                let _ = child.kill();
-                                let _ = child.wait();
+                                child.stop();
                                 break true;
                             }
-                            match child.try_wait() {
+                            match child.finished() {
                                 // A player that exits at once with an error made no sound.
-                                Ok(Some(st)) => break st.success() || started.elapsed() >= Duration::from_millis(500),
+                                Some(clean) => break clean || started.elapsed() >= Duration::from_millis(500),
                                 // Still playing after a moment counts as sounding.
                                 _ => {
                                     if started.elapsed() >= Duration::from_millis(500) {

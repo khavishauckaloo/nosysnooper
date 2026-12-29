@@ -18,3 +18,15 @@
 | The camera view alert fires with nothing covering it | The room became much darker, or the camera points at a plain wall. Turn the alert off, or light the room. |
 | No "Done" message | Check that Show "Done" is on, and that Ubuntu notifications are not on Do Not Disturb. |
 | The computer still makes a sound when arming | Settings are kept across updates. Turn off Sound when protection becomes active in Protection. |
+
+## Windows
+
+| Problem | What to do |
+|---|---|
+| The window does not open | Install the Microsoft Edge WebView2 Runtime. |
+| Window says "Not protected" | Open NosySnooper again, or sign out and in. |
+| No photo | Settings, Privacy and security, Camera: let desktop apps use the camera. Close video apps. |
+| No notifications | Turn off Do not disturb and allow NosySnooper under Settings, System, Notifications. |
+| Phone cannot pair | Same Wi-Fi, network set to private, and `nosysnooperd` allowed through the firewall. |
+| The computer sleeps when the lid closes | Set the lid action to "Do nothing" in Power Options. |
+| A keyboard shortcut does nothing | NosySnooper must be running, and no other program may use the same keys. |

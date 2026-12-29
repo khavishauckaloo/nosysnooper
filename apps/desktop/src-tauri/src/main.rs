@@ -17,12 +17,6 @@ use tauri_plugin_dialog::DialogExt;
 mod platform;
 use platform::{open_with_desktop, show_in_file_manager};
 
-/// /usr/local from source; the .deb build sets NOSYSNOOPER_PREFIX to /usr.
-const PREFIX: &str = match option_env!("NOSYSNOOPER_PREFIX") {
-    Some(p) => p,
-    None => "/usr/local",
-};
-
 /// While set, losing the service is expected and the window must stay.
 static UNINSTALLING: AtomicBool = AtomicBool::new(false);
 
@@ -187,10 +181,7 @@ fn close_choice(app: AppHandle, quit: bool) -> Result<(), String> {
 /// system asks for an administrator password before anything is deleted.
 #[tauri::command(async)]
 fn uninstall(app: AppHandle, pin: String, delete_data: bool) -> Result<(), String> {
-    let uninstaller = format!("{PREFIX}/lib/nosysnooper/uninstall.sh");
-    if !std::path::Path::new(&uninstaller).exists() {
-        return Err("The uninstaller is not installed. Run packaging/uninstall.sh from the NosySnooper folder.".into());
-    }
+    let uninstaller = platform::uninstaller()?;
     let was_armed = status().as_ref().is_some_and(is_armed);
     let reply = send(&json!({ "cmd": "authorize_uninstall", "pin": pin }))?;
     if reply["ok"] != true {
@@ -198,11 +189,8 @@ fn uninstall(app: AppHandle, pin: String, delete_data: bool) -> Result<(), Strin
     }
     UNINSTALLING.store(true, Ordering::SeqCst);
     let run = || -> Result<(), String> {
-        let mut cmd = platform::script(&uninstaller);
+        let mut cmd = platform::uninstall_command(&uninstaller, delete_data);
         cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
-        if delete_data {
-            cmd.arg("--delete-data");
-        }
         let mut child = cmd.spawn().map_err(|e| e.to_string())?;
         if let Some(out) = child.stdout.take() {
             for line in BufReader::new(out).lines().map_while(Result::ok) {

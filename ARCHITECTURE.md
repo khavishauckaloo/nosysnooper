@@ -35,21 +35,21 @@ flowchart TD
 | `apps/desktop` | Tauri window, tray icon, in-app manual |
 | `apps/android` | Phone app |
 
-Code that depends on the operating system is kept apart. A port to another
-system adds its own version beside each Linux one.
+Code that depends on the operating system is kept apart, one version for each.
 
-| Linux code | Job |
-|---|---|
-| `crates/nosysnooper-daemon/src/platform/linux` | Lock, suspend, notifications, sensors, ports, volume, shortcuts, local socket, private files |
-| `crates/nosysnooper-camera/src/linux.rs` | V4L2 cameras |
-| `crates/nosysnooper-cli/src/platform` | Local socket, local time, terminal |
-| `apps/desktop/src-tauri/src/platform` | Local socket, service control, notifications, opening files |
-| `crates/nosysnooper-detect` | The whole crate |
-
-Alarm playback, private file permissions and the camera path check in the
-settings are not yet separated.
+| Job | Linux | Windows |
+|---|---|---|
+| Lock, suspend, notifications, sensors, ports, volume, shortcuts, private files | `daemon/src/platform/linux` | `daemon/src/platform/windows` |
+| Service connection | Unix socket | Named pipe (`crates/nosysnooper-pipe`) |
+| Input | evdev, in a separate service | Low-level hooks inside `nosysnooperd` |
+| Camera | V4L2 (`camera/src/linux.rs`) | Media Foundation (`camera/src/windows.rs`) |
+| Alarm playback | System players (`alarm/src/linux.rs`) | Decoded in process (`alarm/src/windows.rs`) |
+| Command line and app | `platform/linux.rs` | `platform/windows.rs` |
+| Packaging | `packaging/deb`, `install.sh` | `packaging/windows` (NSIS) |
 
 ## Why two services
+
+This applies to Linux. On Windows one process does both jobs.
 
 Reading `/dev/input` needs privilege. Adding your user to the `input` group
 would let every program you run record keystrokes. Instead one small service
@@ -255,7 +255,7 @@ The version is 1.0.0, set in `Cargo.toml`, `apps/desktop/package.json`,
 and `apps/android/AndroidManifest.xml`. Pushing a `v*` tag that
 matches the version runs `release.yml`. It first runs the whole tests workflow,
 and only then builds the phone app and the `.deb` and attaches them to the
-release with a zip of the source.
+release with the Windows setup file and a zip of the source.
 
 | Built by | Installs under |
 |---|---|
@@ -285,6 +285,9 @@ a different key, so every release must use the same one.
 | `tests/window.py` | The real desktop app's window and tray icon on a virtual display |
 | `tests/android_protocol.py` | The phone app's networking code |
 | `apps/desktop/test` | The screens, against replies captured from the service |
+
+On Windows, GitHub also runs the unit tests, builds the setup file, installs it,
+asks the service for its status and uninstalls it.
 
 No test locks the real screen or shows a real notification.
 

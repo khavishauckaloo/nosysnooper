@@ -1,3 +1,4 @@
+import { isWindows, superKey } from "../os";
 import { Fragment, useRef, useState } from "react";
 import { PORTS } from "../ports";
 import Shortcuts from "../shortcuts";
@@ -66,7 +67,7 @@ export function Protection({ notify, status, refresh }: { notify: Notify; status
         <Toggle label="Sound when protection becomes active" hint="A short alarm on this computer. Anyone nearby hears it. Arming by shortcut stays silent." checked={c.ready_sound} onChange={(v) => set("ready_sound", v)} />
         <Toggle label="Show “Done” when protection becomes active" hint="Short notifications: the time left, “Done”, and any warning. Not shown when the screen lock arms." checked={c.arm_notice} onChange={(v) => set("arm_notice", v)} />
         <Toggle label="Ignore software-generated input" hint="Skips virtual (uinput) devices such as automation tools." checked={c.ignore_synthetic} onChange={(v) => set("ignore_synthetic", v)} />
-        <Toggle label="Count input that wakes the screen" hint="Turning this off relies on GNOME." checked={c.count_wake_input} onChange={(v) => set("count_wake_input", v)} />
+        <Toggle label="Count input that wakes the screen" hint={isWindows ? "Turning this off relies on Windows reporting the display." : "Turning this off relies on GNOME."} checked={c.count_wake_input} onChange={(v) => set("count_wake_input", v)} />
         <Toggle label="Lock the screen when arming" hint="Locks every time protection is turned on." checked={c.auto_lock} onChange={(v) => set("auto_lock", v)} />
         {c.auto_lock && <div className="sub">
           <Field label="When to lock" hint={c.grace_secs === 0 ? "With no grace period it locks immediately." : c.lock_after_grace ? "The screen stays unlocked during the grace period." : "Safer: nobody can use the computer during the grace period."}>
@@ -85,7 +86,7 @@ export function Protection({ notify, status, refresh }: { notify: Notify; status
       <h2><Icon name="lock" />Arm when the screen locks</h2>
       <div className="card">
         <p className="mut">Protection turns on after the grace period. Unlocking does not turn it off: typing your password counts as activity, so disarm from your phone before you touch the computer if you want to return quietly.</p>
-        <Toggle label="Arm when I lock the screen" hint="Super+L or the lock button." checked={c.arm_on_lock} onChange={(v) => set("arm_on_lock", v)} />
+        <Toggle label="Arm when I lock the screen" hint={`${superKey}+L or the lock button.`} checked={c.arm_on_lock} onChange={(v) => set("arm_on_lock", v)} />
         <Toggle label="Arm when the screen locks by itself" hint="After being idle. If you are still sitting there, your next movement sets off the alarm." checked={c.arm_on_idle_lock} onChange={(v) => set("arm_on_idle_lock", v)} />
       </div>
 
@@ -226,7 +227,7 @@ export function Settings({ notify, onUninstall }: { notify: Notify; onUninstall:
 
       <h2>Uninstall</h2>
       <div className="card">
-        <p>Removes NosySnooper from this computer. Needs your PIN and an administrator password.</p>
+        <p>Removes NosySnooper from this computer. Needs your PIN{isWindows ? "" : " and an administrator password"}.</p>
         <button className="btn danger" onClick={onUninstall}>Uninstall NosySnooper…</button>
       </div>
     </>

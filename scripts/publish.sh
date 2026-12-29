@@ -182,7 +182,7 @@ if ! gh release view v1.0.0 --repo "$REPO" >/dev/null 2>&1; then
     watch_run release.yml
 fi
 assets=$(gh release view v1.0.0 --repo "$REPO" --json assets --jq '.assets[].name')
-for want in nosysnooper.apk nosysnooper_1.0.0_amd64.deb NosySnooper-1.0.0.zip SHA256SUMS; do
+for want in nosysnooper.apk nosysnooper_1.0.0_amd64.deb NosySnooper-1.0.0-setup.exe NosySnooper-1.0.0.zip SHA256SUMS; do
     grep -qx "$want" <<<"$assets" || fail "the release is missing $want."
 done
 
