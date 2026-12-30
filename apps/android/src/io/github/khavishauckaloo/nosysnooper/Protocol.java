@@ -194,6 +194,14 @@ final class Protocol {
     static final long FRESH_MS = 180000;
 
     /**
+     * Whether a test sent from the computer should ring: not if it is already
+     * over, and never in place of a real alarm.
+     */
+    static boolean testRings(String id, java.util.Set<String> over, boolean ringing, boolean testing) {
+        return !over.contains(id) && (!ringing || testing);
+    }
+
+    /**
      * The computer's latest status from the relay, or null if it is not newer than the one already seen (an old one played back).
      */
     static JSONObject relayState(byte[] blob, byte[] key, String channel, long seenAt) throws Exception {

@@ -66,6 +66,7 @@ code{font-size:.85em;background:var(--ac2);padding:.1rem .35rem;border-radius:6p
 .btn:disabled{opacity:.5;cursor:default}
 .btn.pri{background:var(--ac);border-color:var(--ac);color:var(--on)}
 .btn.danger{color:var(--bad)}
+.btn.danger.on{border-color:var(--bad)}
 .link{background:none;border:0;padding:0;color:var(--ac);text-decoration:underline;text-underline-offset:.2em;cursor:pointer;font-size:.9rem}
 .filters{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.25rem 0}
 .fchip{font-size:.85rem;padding:.4rem .85rem;color:var(--mut)}

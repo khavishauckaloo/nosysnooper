@@ -14,6 +14,7 @@
   },
   "taking_pictures": false,
   "test_alarm": false,
+  "phone_test": null,
   "testing": null,
   "version": "1.0.0",
   "warnings": []

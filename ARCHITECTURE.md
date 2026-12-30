@@ -190,6 +190,7 @@ code.
 | `GET /v1/file?id=&index=&offset=` | A piece of a saved picture or video, only while sending media is on |
 | `GET /v1/sound?id=&offset=` | A piece of the chosen alarm sound |
 | `POST /v1/protect` | Arm or disarm. The PIN is required and checked like any other |
+| `POST /v1/stop_test` | Stop the test named by `id`. No PIN: it only silences a test |
 
 The event reply also carries whether the phone alarm is on, the ID of the chosen alarm sound and the incidents
 deleted on the computer (the latest 500; the relay status carries the

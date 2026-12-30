@@ -290,7 +290,7 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
     // Commands that could be used to defeat or erase protection.
     const GUARDED: &[&str] = &[
         "verify_pin", "disarm", "set_config", "delete_incident", "export", "acknowledge", "set_notes", "pair_start", "pair_decide",
-        "remove_device", "set_device_notify", "stop_alarm", "test_alarm", "test_remote", "delete_incidents",
+        "remove_device", "set_device_notify", "stop_alarm", "test_alarm", "test_remote", "stop_phone_test", "delete_incidents",
         "acknowledge_incidents", "note_incidents", "export_incidents", "remove_devices", "authorize_uninstall", "dismiss_report", "add_sound",
         "remove_sound", "drill_start", "drill_stop", "drill_answer", "reset_defaults", "check",
     ];
@@ -541,7 +541,14 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
             engine.test_alarm(req["sound"].as_str())?;
             Value::Null
         }
-        "test_remote" => json!({ "id": engine.test_remote()? }),
+        "test_remote" => {
+            let (id, ringing) = engine.test_remote()?;
+            json!({ "id": id, "ringing": ringing })
+        }
+        "stop_phone_test" => {
+            engine.stop_phone_test(None);
+            json!({})
+        }
         "cameras" => json!(engine.cameras()),
         "ports" => Port::ALL
             .into_iter()

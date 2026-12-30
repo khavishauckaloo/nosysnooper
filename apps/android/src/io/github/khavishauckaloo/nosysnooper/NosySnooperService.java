@@ -45,6 +45,10 @@ public class NosySnooperService extends Service {
     static volatile boolean computerAlarm, ringing;
     /** The alarm is one the owner is trying out on this phone. */
     static volatile boolean testing;
+    /** The computer's test this phone is ringing for, if any. */
+    private static volatile String remoteTest;
+    /** Tests the computer says are over. */
+    private final java.util.Set<String> testsOver = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     /** Things that happened in the background, for the open app to say. */
     static final java.util.concurrent.ConcurrentLinkedQueue<String> news = new java.util.concurrent.ConcurrentLinkedQueue<>();
     /** Changes whenever something the screen shows has changed. */
@@ -207,7 +211,12 @@ public class NosySnooperService extends Service {
             POKE.notifyAll();
         }
         String action = intent == null ? null : intent.getAction();
-        if (STOP_ALARM.equals(action)) stopAlarm();
+        if (STOP_ALARM.equals(action)) {
+            // Stopping the computer's test here ends it everywhere.
+            String test = remoteTest;
+            stopAlarm();
+            if (test != null) tellTestStopped(test);
+        }
         if (TEST_ALARM.equals(action) && !ringing) {
             testing = true;
             startAlarm();
@@ -321,7 +330,7 @@ public class NosySnooperService extends Service {
             wasQuiet = quiet;
             notifications(1, status());
             try {
-                long pause = direct ? 300 : relayed || !armed ? 15000 : 20000;
+                long pause = direct ? 300 : remoteTest != null ? 3000 : relayed || !armed ? 15000 : 20000;
                 if (direct) {
                     Thread.sleep(pause);
                 } else {
@@ -348,6 +357,8 @@ public class NosySnooperService extends Service {
                 computerAlarm = r.getBoolean("alarm_active");
                 heardAt = System.currentTimeMillis();
                 phoneAlarm(r.optBoolean("phone_alarm", true));
+                // Before the events, so that a test already over stays quiet.
+                testsEnded(r.optJSONArray("tests_over"));
                 grace(r.optLong("starts_in_ms") > 0 ? heardAt + r.optLong("starts_in_ms") : 0);
                 follow(r.optLong("armed_id"), r.optLong("starts_in_ms"), r.isNull("active_for_ms") ? -1 : r.optLong("active_for_ms"));
                 JSONArray events = r.getJSONArray("events");
@@ -513,6 +524,7 @@ public class NosySnooperService extends Service {
             computerAlarm = state.getBoolean("alarm_active") && System.currentTimeMillis() - state.getLong("at_ms") < Protocol.FRESH_MS;
             heardAt = state.getLong("at_ms");
             phoneAlarm(state.optBoolean("phone_alarm", true));
+            testsEnded(state.optJSONArray("tests_over"));
             grace(state.optLong("starts_in_ms") > 0 ? heardAt + state.optLong("starts_in_ms") : 0);
             // A relayed status may be a little old.
             long age = Math.max(0, System.currentTimeMillis() - heardAt), startsIn = state.optLong("starts_in_ms");
@@ -538,6 +550,38 @@ public class NosySnooperService extends Service {
                 relay.getString("read"), "POST", "/c/" + channel + "/up", sealed);
     }
 
+    private void testsEnded(JSONArray ids) {
+        if (ids == null) return;
+        for (int i = 0; i < ids.length(); i++) testsOver.add(ids.optString(i));
+        main.post(new Runnable() {
+            public void run() {
+                if (remoteTest != null && testsOver.contains(remoteTest)) stopAlarm();
+            }
+        });
+    }
+
+    private void tellTestStopped(final String id) {
+        final JSONObject p = Store.pairing(this);
+        if (p == null) return;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    for (String host : p.getString("hosts").split(",")) {
+                        try {
+                            lan(p, host, "POST", "/v1/stop_test", new JSONObject().put("id", id));
+                            return;
+                        } catch (java.io.IOException tryNext) {
+                            // Another address, or the relay.
+                        }
+                    }
+                    if (p.has("relay")) upstream(p, new JSONObject().put("cmd", "stop_test").put("id", id));
+                } catch (Exception unreachable) {
+                    // The computer ends its test by itself after a short time.
+                }
+            }
+        }).start();
+    }
+
     /** The computer's Phone alarm setting. Switched off, a ringing alarm stops at once. */
     private void phoneAlarm(boolean on) {
         Store.own(this).edit().putBoolean("phone_alarm", on).apply();
@@ -545,7 +589,7 @@ public class NosySnooperService extends Service {
             main.post(new Runnable() {
                 public void run() {
                     // A test the owner started here is theirs to finish.
-                    if (ringing && !testing) stopAlarm();
+                    if (ringing && (!testing || remoteTest != null)) stopAlarm();
                 }
             });
         }
@@ -564,18 +608,31 @@ public class NosySnooperService extends Service {
         Bitmap picture = photo == null || Store.own(this).getBoolean("app_lock", false) ? null : BitmapFactory.decodeByteArray(photo, 0, photo.length);
         alert(incident.getString("id").hashCode(), title, text, picture);
         boolean recent = System.currentTimeMillis() - incident.getLong("at_ms") < 600000;
+        final boolean test = "test".equals(incident.getString("trigger"));
+        final String testId = incident.getString("id");
         // Whether the phone rings is chosen on the computer.
         // Not for something the owner has already dealt with by disarming.
-        boolean handled = "disarmed".equals(computerState) && !"test".equals(incident.getString("trigger"));
+        boolean handled = "disarmed".equals(computerState) && !test;
         // Protection stopped on the computer while armed rings too.
         boolean stopped = "service stopped".equals(incident.getString("trigger").replace('_', ' '));
         // Only while the computer's setting, as last heard, still says to ring.
         if ((interaction && !handled || stopped) && recent && incident.getBoolean("phone_alarm") && Store.own(this).getBoolean("phone_alarm", true)) {
             main.post(new Runnable() {
                 public void run() {
-                    // A real alarm takes over from a test, and needs the screen lock to silence.
-                    testing = false;
-                    startAlarm();
+                    if (!test) {
+                        // A real alarm takes over from a test, and needs the screen lock to silence.
+                        testing = false;
+                        remoteTest = null;
+                        changes++;
+                        startAlarm();
+                    } else if (Protocol.testRings(testId, testsOver, ringing, testing)) {
+                        testing = true;
+                        remoteTest = testId;
+                        changes++;
+                        main.removeCallbacks(endTest);
+                        if (ringing) main.postDelayed(endTest, 30000);
+                        else startAlarm();
+                    }
                 }
             });
         }
@@ -670,6 +727,7 @@ public class NosySnooperService extends Service {
     private void stopAlarm() {
         ringing = false;
         testing = false;
+        remoteTest = null;
         changes++;
         main.removeCallbacks(loud);
         main.removeCallbacks(endTest);

@@ -28,7 +28,7 @@ fish. Open a new terminal after installing.
 | `nosysnooper config` | Show settings |
 | `nosysnooper config get KEY` / `set KEY VALUE` | Read or change one |
 | `nosysnooper alarm test` | Sound the computer alarm; `--phone` sends a test to phones |
-| `nosysnooper alarm stop` | Silence it; a real alarm also turns protection off |
+| `nosysnooper alarm stop` | Silence it and any phone test; a real alarm also turns protection off |
 | `nosysnooper pin set` | Create or change the PIN |
 | `nosysnooper service status\|start\|stop\|restart` | The background service |
 | `nosysnooper logs` | Diagnostic log; `-n 200`, `--journal` |

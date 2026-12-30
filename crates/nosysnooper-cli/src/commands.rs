@@ -368,6 +368,7 @@ fn alarm(client: &Client, cli: &Cli, action: &AlarmCmd) -> Result<u8, Fail> {
     match action {
         AlarmCmd::Stop => {
             client.get("stop_alarm")?;
+            client.get("stop_phone_test")?;
             let off = client.get("status")?["state"]["name"] == "disarmed";
             done(cli, Value::Null, |_| println!("Alarm stopped.{}", if off { " Protection is inactive." } else { "" }))
         }
@@ -376,7 +377,8 @@ fn alarm(client: &Client, cli: &Cli, action: &AlarmCmd) -> Result<u8, Fail> {
             done(cli, Value::Null, |_| println!("Playing the computer alarm. Stop it with: nosysnooper alarm stop"))
         }
         AlarmCmd::Test { phone: true } => {
-            let id = client.get("test_remote")?["id"].clone();
+            let sent = client.get("test_remote")?;
+            let (id, ringing) = (sent["id"].clone(), sent["ringing"] == true);
             let mut result = json!({ "received": 0, "total": 0 });
             for _ in 0..30 {
                 std::thread::sleep(Duration::from_millis(500));
@@ -389,7 +391,12 @@ fn alarm(client: &Client, cli: &Cli, action: &AlarmCmd) -> Result<u8, Fail> {
                 }
             }
             let complete = result["received"] == result["total"];
-            done(cli, result, |r| println!("Test received by {} of {} phone(s) within 15 seconds.", r["received"], r["total"]))?;
+            done(cli, result, |r| {
+                println!("Test received by {} of {} phone(s) within 15 seconds.", r["received"], r["total"]);
+                if ringing {
+                    println!("Phones ring for 30 seconds. Stop them with: nosysnooper alarm stop");
+                }
+            })?;
             Ok(if complete { 0 } else { exit::ERROR })
         }
     }

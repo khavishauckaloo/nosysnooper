@@ -9,7 +9,7 @@ export type State =
 export interface Status {
   state: State; armed_at: number | null; grace_remaining_ms: number; devices_watched: number;
   warnings: string[]; open_shortcut: string; alarm_active: boolean; pin_set: boolean; version: string;
-  recording: boolean; taking_pictures: boolean; testing: string | null; save_dir: string; test_alarm: boolean; sound_problem: string | null;
+  recording: boolean; taking_pictures: boolean; testing: string | null; save_dir: string; test_alarm: boolean; phone_test: string | null; sound_problem: string | null;
 }
 
 export interface Config {

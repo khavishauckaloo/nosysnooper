@@ -361,7 +361,9 @@ impl Net {
                 let known_alarm = r.param("alarm").map(|v| v == "true");
                 let known_rev = r.param("rev");
                 loop {
-                    let g = self.engine.lock();
+                    let mut g = self.engine.lock();
+                    let test = g.phone_test();
+                    let over = g.tests_over();
                     let pending = g.store.unacked(device, after).unwrap_or_default();
                     let state = serde_json::to_value(g.machine.state()).unwrap_or_default();
                     let alarm = g.alarm.as_ref().is_some_and(|a| a.is_active());
@@ -371,7 +373,7 @@ impl Net {
                     let sound = alarm_sound(&g.cfg).0;
                     // The arming time, so disarming and arming again between two looks is seen.
                     let armed_at = g.machine.is_armed().then_some(g.armed_at);
-                    let rev = sha256_hex(format!("{response}{}{removed:?}{sound}{armed_at:?}", Value::Array(media.clone())).as_bytes())[..16].to_string();
+                    let rev = sha256_hex(format!("{response}{}{removed:?}{sound}{armed_at:?}{test:?}{over:?}", Value::Array(media.clone())).as_bytes())[..16].to_string();
                     let changed = known.is_some_and(|k| state["name"] != k)
                         || known_alarm.is_some_and(|k| k != alarm)
                         || known_rev.is_some_and(|k| k != rev);
@@ -385,6 +387,7 @@ impl Net {
                             "response": response, "media": media, "rev": rev, "removed": removed, "sound": sound,
                             "starts_in_ms": g.starts_in_ms(), "phone_alarm": g.cfg.phone_alarm && g.cfg.remote_notify,
                             "armed_id": g.armed_since().0, "active_for_ms": g.armed_since().1,
+                            "phone_test": test, "tests_over": over,
                         }));
                     }
                     drop(g);
@@ -416,6 +419,13 @@ impl Net {
                 };
                 let result = self.engine.remote_protect(arm, pin);
                 Response::json(200, json!({ "ok": result.is_ok(), "error": result.err() }))
+            }
+            ("POST", "/v1/stop_test") => {
+                // No PIN: it can only silence the test it names.
+                let body: Value = serde_json::from_slice(&r.body).unwrap_or_default();
+                let Some(id) = body["id"].as_str() else { return Response::error(400, "id is required") };
+                self.engine.stop_phone_test(Some(id));
+                Response::json(200, json!({ "ok": true }))
             }
             _ => Response::error(404, "unknown route"),
         }
@@ -539,8 +549,9 @@ impl Net {
     /// incidents. `stopping` says the service is about to exit.
     fn send_state(&self, stopping: bool) -> anyhow::Result<()> {
         let (url, secret, state, targets) = {
-            let g = self.engine.lock();
+            let mut g = self.engine.lock();
             let Some(url) = g.cfg.relay_url.clone() else { return Ok(()) };
+            let test = g.phone_test();
             let mut targets = Vec::new();
             for d in g.store.devices()?.into_iter().filter(|d| d.notify) {
                 targets.extend(g.store.secrets(&d.id)?);
@@ -557,6 +568,8 @@ impl Net {
                 "response": response_rows(&g.cfg),
                 "removed": removals(&g).iter().rev().take(20).collect::<Vec<_>>(),
                 "reply": lock(&self.reply).clone(),
+                "phone_test": test,
+                "tests_over": g.tests_over(),
             });
             // The relay takes a small status only; older deletions wait for the local network.
             while state.to_string().len() > MAX_STATE_JSON && state["removed"].as_array_mut().is_some_and(|r| r.pop().is_some()) {}
@@ -578,12 +591,13 @@ impl Net {
         loop {
             std::thread::sleep(Duration::from_secs(1));
             let current = {
-                let g = self.engine.lock();
+                let mut g = self.engine.lock();
                 if g.cfg.relay_url.is_none() {
                     continue;
                 }
                 let phones: String = g.store.devices().unwrap_or_default().into_iter().filter(|d| d.notify).map(|d| d.id).collect();
-                format!("{:?} {} {} {phones} {:?} {} {:?} {:?}", g.machine.state(), g.armed_at, g.alarm.as_ref().is_some_and(|a| a.is_active()), g.cfg.relay_url,
+                let test = g.phone_test();
+                format!("{test:?} {:?} {} {} {phones} {:?} {} {:?} {:?}", g.machine.state(), g.armed_at, g.alarm.as_ref().is_some_and(|a| a.is_active()), g.cfg.relay_url,
                         response_rows(&g.cfg), lock(&self.reply), removals(&g).last())
             };
             // After a failure, wait longer before trying again.
@@ -680,6 +694,11 @@ impl Net {
                             }
                         }
                         Some("protect") => self.relay_protect(&c, &device),
+                        Some("stop_test") => {
+                            if let Some(id) = c["id"].as_str() {
+                                self.engine.stop_phone_test(Some(id));
+                            }
+                        }
                         _ => {}
                     }
                 }

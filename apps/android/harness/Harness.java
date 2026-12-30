@@ -13,6 +13,11 @@ public class Harness {
         System.out.println("CHECK " + (ok ? "ok " : "fail ") + name);
     }
 
+    static String running(int port, String fp, String token) throws Exception {
+        JSONObject r = new JSONObject(new String(Protocol.lan("127.0.0.1", port, fp, token, "GET", "/v1/events?after=999999", null, 10000), "UTF-8"));
+        return r.isNull("phone_test") ? "" : r.getString("phone_test");
+    }
+
     public static void main(String[] args) throws Exception {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
         Map<String, String> q = Protocol.parsePairing(args[0].replaceFirst("h=[^&]*", "h=127.0.0.1"));
@@ -123,6 +128,23 @@ public class Harness {
         in.readLine();
         JSONObject after = new JSONObject(new String(Protocol.lan("127.0.0.1", port, fp, token, "GET", "/v1/events?after=0&rev=", null, 10000), "UTF-8"));
         check("is told what was deleted on the computer", after.getJSONArray("removed").toString().contains(id));
+        java.util.Set<String> over = new java.util.HashSet<String>(java.util.Collections.singleton("old"));
+        check("a running test rings", Protocol.testRings("new", over, false, false));
+        check("a test that is over stays quiet", !Protocol.testRings("old", over, false, false));
+        check("a test never replaces a real alarm", !Protocol.testRings("new", over, true, false));
+        check("a test can follow a test", Protocol.testRings("new", over, true, true));
+        System.out.println("TEST");
+        in.readLine();
+        String first = running(port, fp, token);
+        check("is told that a test is running", first.length() > 0);
+        Protocol.lan("127.0.0.1", port, fp, token, "POST", "/v1/stop_test", new JSONObject().put("id", first), 10000);
+        System.out.println("STOPPED");
+        in.readLine();
+        String second = running(port, fp, token);
+        Protocol.relay(url, null, read, "POST", "/c/" + ch + "/up", Base64.getEncoder().encodeToString(
+                Protocol.seal(key, ch + ":up", new JSONObject().put("cmd", "stop_test").put("id", second).toString().getBytes("UTF-8"))));
+        System.out.println("RELAYED");
+        in.readLine();
         System.out.println("DONE");
     }
 }

@@ -31,7 +31,14 @@ struct Recording {
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
+/// How long phones ring for a test nobody stops.
+pub const PHONE_TEST: Duration = Duration::from_secs(30);
+
 pub struct Inner {
+    /// The test phones are ringing for now, and since when.
+    phone_test: Option<(String, std::time::Instant)>,
+    /// Recent tests that are over. A phone that hears late stays quiet.
+    tests_over: VecDeque<String>,
     pub store: Store,
     pub cfg: Config,
     pub machine: StateMachine,
@@ -78,6 +85,32 @@ impl Inner {
                 i.problems.push(message);
             }
         });
+    }
+
+    /// The test phones should be ringing for. Ends it first if its time is up,
+    /// or if no phone is meant to ring any more.
+    pub fn phone_test(&mut self) -> Option<String> {
+        let (id, since) = self.phone_test.clone()?;
+        let wanted = self.cfg.phone_alarm && self.cfg.remote_notify
+            && self.store.devices().unwrap_or_default().iter().any(|d| d.notify);
+        if since.elapsed() >= PHONE_TEST || !wanted {
+            self.end_phone_test();
+            return None;
+        }
+        Some(id)
+    }
+
+    pub fn end_phone_test(&mut self) {
+        if let Some((id, _)) = self.phone_test.take() {
+            self.tests_over.push_back(id);
+            while self.tests_over.len() > 4 {
+                self.tests_over.pop_front();
+            }
+        }
+    }
+
+    pub fn tests_over(&self) -> Vec<String> {
+        self.tests_over.iter().cloned().collect()
     }
 
     /// What is left of the grace period. 0 once protection is active, or off.
@@ -137,6 +170,8 @@ impl Engine {
             input: None,
             generation: 0,
             drill: None,
+            phone_test: None,
+            tests_over: VecDeque::new(),
             sound_saved: None,
             ready: None,
             quiet: false,
@@ -162,9 +197,11 @@ impl Engine {
     }
 
     pub fn status(&self) -> serde_json::Value {
-        let g = self.lock();
+        let mut g = self.lock();
         let grace = g.starts_in_ms();
+        let phone_test = g.phone_test();
         serde_json::json!({
+            "phone_test": phone_test,
             "state": g.machine.state(),
             "armed_at": if g.machine.is_armed() { Some(g.armed_at) } else { None },
             "grace_remaining_ms": grace,
@@ -255,6 +292,8 @@ impl Engine {
         let cfg = {
             let mut g = self.lock();
             g.machine.begin_arming()?;
+            // Protection takes over from a test.
+            g.end_phone_test();
             g.cfg.clone()
         };
         // Slow checks run without the lock so the UI can show "Arming".
@@ -523,8 +562,8 @@ impl Engine {
 
     /// A clearly labelled test incident, so paired phones can prove that they
     /// receive and ring.
-    pub fn test_remote(&self) -> Result<String, String> {
-        let g = self.lock();
+    pub fn test_remote(&self) -> Result<(String, bool), String> {
+        let mut g = self.lock();
         if !g.store.devices().map_err(|e| e.to_string())?.iter().any(|d| d.notify) {
             return Err("No paired phone is set to receive incidents.".into());
         }
@@ -555,8 +594,20 @@ impl Engine {
             test: false,
         };
         g.store.save_incident(&incident).map_err(|e| e.to_string())?;
+        g.end_phone_test();
+        g.phone_test = Some((id.clone(), std::time::Instant::now()));
+        // Ends at once when the settings say phones do not ring.
+        let ringing = g.phone_test().is_some();
         g.store.enqueue(&id).map_err(|e| e.to_string())?;
-        Ok(id)
+        Ok((id, ringing))
+    }
+
+    /// Silences the phones. With an id, only if that test is still the one.
+    pub fn stop_phone_test(&self, id: Option<&str>) {
+        let mut g = self.lock();
+        if id.is_none() || id == g.phone_test.as_ref().map(|t| t.0.as_str()) {
+            g.end_phone_test();
+        }
     }
 
     /// Stopping the alarm for real activity turns protection off, so nothing

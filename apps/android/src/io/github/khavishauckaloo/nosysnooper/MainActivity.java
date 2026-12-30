@@ -1030,6 +1030,15 @@ public class MainActivity extends Activity {
                     NosySnooperService.start(MainActivity.this, NosySnooperService.TEST_ALARM);
                 }
             });
+        } else if (NosySnooperService.testing) {
+            Button stop = button(alarm, "Stop test", false, new Runnable() {
+                public void run() {
+                    NosySnooperService.start(MainActivity.this, NosySnooperService.STOP_ALARM);
+                    toast("Test alarm stopped.");
+                }
+            });
+            stop.setTextColor(color(R.color.bad));
+            stop.setBackground(shape(R.color.card, R.color.bad, 24));
         }
         warnings(restricted, muted);
         if (!restricted && !muted) text(card(), "Notifications and background delivery are allowed.", 13, R.color.ok, false);

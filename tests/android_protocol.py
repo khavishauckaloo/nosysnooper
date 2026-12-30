@@ -77,6 +77,19 @@ def main():
         e.check("daemon is armed again by the relayed command", e.ipc("status")["data"]["state"]["name"] != "disarmed")
         e.ipc("delete_incidents", ids=[e.incidents()[0]["id"]])
         go()
+        read_until("TEST")
+        phone_test = lambda: e.ipc("status")["data"]["phone_test"]
+        e.ipc("disarm")
+        e.ipc("set_config", config={**cfg, "phone_alarm": True, "remote_notify": True})
+        e.ipc("test_remote")
+        go()
+        read_until("STOPPED")
+        e.check("the phone's stop over the local network ends the test", phone_test() is None)
+        e.ipc("test_remote")
+        go()
+        read_until("RELAYED")
+        e.check("the phone's stop through the relay ends the test", e.until(lambda: phone_test() is None, 20))
+        go()
         read_until("DONE")
     finally:
         for p in (java, relay, daemon):

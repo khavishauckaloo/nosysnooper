@@ -141,9 +141,13 @@ def run(fake):
             phone.call("POST", "/v1/ack", {"incident_id": e["incident"]["id"]})
     threads = [threading.Thread(target=answer, args=(p,)) for p in phones]
     [t.start() for t in threads]
+    cli("config", "set", "phone_alarm", "on", pin="4821")
     r = cli("alarm", "test", "--phone", "--json", pin="4821")
     [t.join(15) for t in threads]
     check("phone alarm test reports receipt", r.returncode == 0 and json.loads(r.stdout)["data"] == {"received": 3, "total": 3}, r.stdout)
+    check("the phone test is running", data("status")["phone_test"] is not None)
+    check("alarm stop also stops the phone test",
+          cli("alarm", "stop", pin="4821").returncode == 0 and data("status")["phone_test"] is None)
     check("remove one phone", cli("devices", "remove", listed[0]["id"], "--yes", pin="4821").returncode == 0 and len(data("devices")["devices"]) == 2)
     check("remove all", cli("devices", "remove", "--all", "--yes", pin="4821").returncode == 0 and data("devices")["devices"] == [])
 

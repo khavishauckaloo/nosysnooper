@@ -102,6 +102,9 @@ export default function Overview({ status, refresh, notify, go, jump }: { status
             <Icon name={armed ? "lock" : "shield"} />{armed ? "Disarm protection" : "Arm protection"}
           </button>
         </div>
+        {status.phone_test && (
+          <p className="note warn" role="status">A phone test is running. <button className="link" onClick={() => act("stop_phone_test", "Phone test stopped.")}>Click here to stop it</button></p>
+        )}
         {status.test_alarm && (
           <p className="note warn" role="status">A test alarm is playing. <button className="link" onClick={() => act("stop_alarm", "Test alarm stopped.")}>Click here to stop it</button></p>
         )}

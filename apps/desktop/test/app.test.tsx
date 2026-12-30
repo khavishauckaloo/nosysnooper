@@ -176,3 +176,39 @@ test("every page opens, and every control on it can be used", async () => {
     expect(document.getElementById("root")!.textContent!.length).toBeGreaterThan(20);
   }
 }, 60_000);
+
+test("the phone test button stops the test while it runs", async () => {
+  data.test_remote = { id: "t1", ringing: true };
+  await signIn();
+  await open("Protection");
+  await press("Send a test to phones");
+  expect(sentCmd("test_remote")).toHaveLength(1);
+  await screen.findByText("Test alarm sent to your phones.");
+
+  data.status = { ...data.status, phone_test: "t1" };
+  const stop = await screen.findByRole("button", { name: "Stop phone test" }, { timeout: 3000 });
+  expect(stop.className).toBe("btn danger on");
+  screen.getByText(/stops by itself after 30 seconds/);
+  await press("Stop phone test");
+  expect(sentCmd("stop_phone_test")).toHaveLength(1);
+  expect(sentCmd("test_remote")).toHaveLength(1);
+
+  data.status = { ...data.status, phone_test: null };
+  await screen.findByRole("button", { name: "Send a test to phones" }, { timeout: 3000 });
+});
+
+test("with phone alarms off only a notification is reported", async () => {
+  data.test_remote = { id: "t2", ringing: false };
+  await signIn();
+  await open("Protection");
+  await press("Send a test to phones");
+  await screen.findByText("Test notification sent. Check your phone.");
+});
+
+test("a running phone test can be stopped from the overview", async () => {
+  data.status = { ...data.status, phone_test: "t3" };
+  await signIn();
+  await screen.findByText(/A phone test is running/);
+  await press("Click here to stop it");
+  expect(sentCmd("stop_phone_test")).toHaveLength(1);
+});

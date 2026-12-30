@@ -116,6 +116,7 @@ export default function Manual({ go }: { go: (p: string) => void }) {
 
       <h2><Icon name="bell" />Alarms</h2>
       <p>An alarm sounds until you disarm. <b>Play sound</b> plays the selected one; the same button stops it.</p>
+      <p><b>Send a test to phones</b> rings your paired phones. While it runs, the button reads <b>Stop phone test</b> and silences them; a phone can also stop it. It ends by itself after 30 seconds. With <b>Alarm on paired phones</b> off, only a notification is sent.</p>
       <ul>
         <li>While an alarm sounds, the computer is set to the chosen volume, 100% to begin with, unmuted and switched from headphones to its speakers. Everything is put back when the alarm stops. <b>Keep the alarm unmuted</b> undoes any change made while it sounds.</li>
         <li><b>Add your own sound…</b> takes an MP3, WAV, OGG or FLAC file up to 20 MB and keeps a copy in <code>NosySnooper/Custom Alarms</code>.</li>

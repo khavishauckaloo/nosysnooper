@@ -214,7 +214,7 @@ pub enum AlarmCmd {
         #[arg(long)]
         phone: bool,
     },
-    /// Stop the computer alarm
+    /// Stop the computer alarm and any phone test
     Stop,
 }
 

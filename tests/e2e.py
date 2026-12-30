@@ -115,6 +115,59 @@ class Phone:
         return r.status, (json.loads(data) if r.getheader("content-type") == "application/json" else data)
 
 
+def phone_test(phone, cfg):
+    print("test sent to phones, and stopping it")
+    ipc("disarm")
+    on = {**cfg, "phone_alarm": True, "remote_notify": True}
+    ipc("set_config", config=on)
+    now = lambda: ipc("status")["data"]["phone_test"]
+    feed = lambda extra="": phone.call("GET", f"/v1/events?after=999999{extra}")[1]
+    check("no phone test to begin with", now() is None and feed()["phone_test"] is None)
+    sent = ipc("test_remote")["data"]
+    first = sent["id"]
+    check("a test rings the phones", sent["ringing"] and now() == first)
+    seen = feed()
+    check("a phone is told which test is running", seen["phone_test"] == first and first not in seen["tests_over"])
+    heard = []
+    poll = threading.Thread(target=lambda: heard.append(feed(f"&wait=20&rev={seen['rev']}")))
+    started = time.time()
+    poll.start()
+    time.sleep(0.5)
+    check("stopping it on the computer", ipc("stop_phone_test")["ok"] and now() is None)
+    poll.join(25)
+    check("waiting phones hear the stop at once",
+          time.time() - started < 5 and first in heard[0]["tests_over"] and heard[0]["phone_test"] is None, heard)
+    check("stopping again does no harm", ipc("stop_phone_test")["ok"])
+
+    second = ipc("test_remote")["data"]["id"]
+    check("stopping needs a paired phone", phone.call("POST", "/v1/stop_test", {"id": second}, token="bad")[0] == 401)
+    check("stopping needs the test's name", phone.call("POST", "/v1/stop_test", {})[0] == 400)
+    phone.call("POST", "/v1/stop_test", {"id": first})
+    check("an old test cannot stop a new one", now() == second)
+    phone.call("POST", "/v1/stop_test", {"id": second})
+    check("a phone can stop the test", now() is None and second in feed()["tests_over"])
+
+    third = ipc("test_remote")["data"]["id"]
+    fourth = ipc("test_remote")["data"]["id"]
+    check("a new test replaces the one before", now() == fourth and third in feed()["tests_over"])
+    ipc("arm")
+    check("arming ends the test", now() is None and fourth in feed()["tests_over"])
+    ipc("disarm")
+
+    ipc("test_remote")
+    ipc("set_config", config={**on, "phone_alarm": False})
+    check("switching phone alarms off ends the test", now() is None)
+    quiet = ipc("test_remote")["data"]
+    check("with phone alarms off only a notification is sent", not quiet["ringing"] and now() is None and quiet["id"] in feed()["tests_over"])
+    ipc("set_config", config=on)
+    last = ipc("test_remote")["data"]["id"]
+    time.sleep(27)
+    check("the test is still running shortly before its time is up", now() == last)
+    check("and ends by itself after 30 seconds", until(lambda: now() is None, 8) and last in feed()["tests_over"])
+    check("the number of finished tests kept is small", len(feed()["tests_over"]) == 4)
+    ipc("set_config", config=cfg)
+
+
 def stand_ins():
     """Never the real screen lock, notifications, sound or service manager: the
     tests may run on the owner's own desktop. A test can replace any of these."""
@@ -326,6 +379,8 @@ def run(fake, daemon, env):
     phone.call("POST", "/v1/ack", {"incident_id": i["id"]})
     check("delivery shows acknowledged", incidents()[0]["deliveries"][0]["status"] == "acked")
     check("acknowledged events are not re-sent", phone.call("GET", "/v1/events?after=0")[1]["events"] == [])
+
+    phone_test(phone, cfg)
 
     print("alarms and PIN")
     ipc("disarm")

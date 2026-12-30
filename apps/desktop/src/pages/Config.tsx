@@ -183,10 +183,19 @@ export function Protection({ notify, status, refresh }: { notify: Notify; status
         </Field>
         <Toggle label="Keep the alarm unmuted" hint="Undoes mute, lower volume and headphones while the alarm sounds, also when locked or with the lid closed." checked={c.keep_unmuted} onChange={(v) => set("keep_unmuted", v)} />
         <Field label="Delay before sounding (seconds)" hint="For the alarm on this computer. 0 sounds immediately."><Num value={c.alarm_start_delay_secs} min={0} max={60} onChange={(v) => set("alarm_start_delay_secs", v)} /></Field>
-        <button className="btn" onClick={() => attempt(notify, async () => {
-          await call("test_remote");
-          notify("Test sent. Check your phone.");
-        })}>Send a test to phones</button>
+        <div className="cta">
+          <button className={status.phone_test ? "btn danger on" : "btn"} onClick={() => attempt(notify, async () => {
+            if (status.phone_test) {
+              await call("stop_phone_test");
+              notify("Phone test stopped.");
+            } else {
+              const { ringing } = await call<{ ringing: boolean }>("test_remote");
+              notify(ringing ? "Test alarm sent to your phones." : "Test notification sent. Check your phone.");
+            }
+            refresh();
+          })}>{status.phone_test ? "Stop phone test" : "Send a test to phones"}</button>
+        </div>
+        {status.phone_test && <p className="mut" role="status">Phones ring for this test. It stops by itself after 30 seconds.</p>}
       </div>
     </>
   );
