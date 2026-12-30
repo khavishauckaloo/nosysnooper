@@ -6,6 +6,7 @@ import evidence from "../../../../docs/screenshots/evidence.png";
 import setup from "../../../../docs/screenshots/setup.png";
 import locked from "../../../../docs/screenshots/locked.png";
 import alarms from "../../../../docs/screenshots/alarms.png";
+import phoneIncidents from "../../../../docs/screenshots/phone-incidents.png";
 import devices from "../../../../docs/screenshots/devices.png";
 import summary from "../../../../docs/screenshots/summary.png";
 import checkup from "../../../../docs/screenshots/checkup.png";
@@ -88,7 +89,7 @@ export default function Manual({ go }: { go: (p: string) => void }) {
       </table>
 
       <h2><Icon name="camera" />Photos and videos</h2>
-      <p>Files go to a <code>NosySnooper</code> folder in your home folder, sorted into <code>Photos</code> and <code>Videos</code>. A series of pictures gets its own folder, named after the date and time activity began. A single picture goes straight into <code>Photos</code>. A video in several parts gets its own folder too.</p>
+      <p>Files go to a <code>NosySnooper</code> folder in your home folder, sorted into <code>Photos</code>, <code>Videos</code> and, for copies from your phones, <code>Phones</code>. A series of pictures gets its own folder, named after the date and time activity began. A single picture goes straight into <code>Photos</code>. A video in several parts gets its own folder too.</p>
       <ul>
         <li><b>Take pictures</b> takes one straight away, then one at each interval, until the chosen number is reached or you disarm.</li>
         <li><b>Record video</b> runs until you disarm. No sound is recorded. Long videos are split into parts.</li>
@@ -133,8 +134,27 @@ export default function Manual({ go }: { go: (p: string) => void }) {
       <h2><Icon name="phone" />Phone</h2>
       <p>In {to("devices", "Devices")}, press <b>Pair a phone</b>, scan the code with the NosySnooper app, compare the six digits and approve. The phone shows the computer's state and settings, and can arm or disarm with your PIN. With <b>Send media live to phones</b> on, it also receives pictures and video over your local network. Search, sort and filter your devices, as a list or a grid. Each phone shows its IP and MAC address, and the phone shows the computer's IP address and port. Two phones may share a name. Pairing a phone that is already paired updates its entry instead of adding a second one. A MAC address is shown only when the phone is on the same local network; Android phones usually give each network a different, random one.</p>
       <p>The phone also warns you when protection is stopped on the computer while armed (including a shut down or restart), and when an armed computer is not heard from for two minutes. Its <b>Sound when protection starts</b> switch is separate from this computer's.</p>
-      <p>The phone app has <b>Home</b>, <b>Incidents</b>, <b>Settings</b>, <b>Help</b> and <b>About</b> in its sidebar. It shows incidents but cannot delete them. When you delete incidents here, <b>Also remove from paired phones</b> is ticked, and phones delete their copies when they next connect. The phone alarm uses the sound chosen here, at full volume, and restores the previous volume afterwards. Turning <b>Alarm on paired phones</b> off here also stops a ringing phone. <b>App lock</b>, in the app's Settings, asks for the phone's screen lock to open it.</p>
+      <p>The phone app has <b>Home</b>, <b>Computer incidents</b>, <b>Phone incidents</b>, <b>Phone protection</b>, <b>Settings</b>, <b>Help</b> and <b>About</b> in its sidebar. It shows this computer’s incidents but cannot delete them. When you delete incidents here, <b>Also remove from paired phones</b> is ticked, and phones delete their copies when they next connect. The phone alarm uses the sound chosen here, at full volume, and restores the previous volume afterwards. Turning <b>Alarm on paired phones</b> off here also stops a ringing phone. <b>App lock</b>, in the app's Settings, asks for the phone's screen lock to open it.</p>
       <Shot src={devices} alt="Paired phones" />
+
+      <h2><Icon name="phone" />Protecting the phone itself</h2>
+      <p>In the phone app, press <b>Protect this phone</b> and put it down. It sounds its own alarm and uses its front camera. It has its own PIN, can also be turned off with a fingerprint if you choose, and works without this computer. Everything about it is chosen on the phone, under <b>Phone protection</b>.</p>
+      <table>
+        <thead><tr><th>On this computer</th><th>What it shows</th></tr></thead>
+        <tbody>
+          <tr><td>{to("phone-incidents", "Phone incidents")}</td><td>What happened to each phone, with copies of its pictures and video. Kept apart from this computer’s incidents.</td></tr>
+          <tr><td>{to("devices", "Devices")}</td><td>Whether each phone is protected, its battery and its choices</td></tr>
+          <tr><td>{to("overview", "Overview")}</td><td>A warning while a phone’s alarm is on, or contact is lost</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>A protected phone that is not heard from for three minutes is reported. It may be switched off, out of battery, in flight mode or out of range.</li>
+        <li>Alerts also arrive through a relay. Pictures and video wait for the local network, apart from one small picture.</li>
+        <li><b>Tell me about my phones</b>, in {to("protection", "Protection")}, turns the notifications here on or off. None are shown while this computer is armed.</li>
+        <li>A phone cannot turn this computer’s protection on or off this way, and this computer cannot turn the phone’s off.</li>
+        <li>Deleting a phone incident here also removes it from the phone, unless you untick that. Deleting it on the phone keeps the copy here.</li>
+      </ul>
+      <Shot src={phoneIncidents} alt="Phone incidents" />
 
       <h2><Icon name="check" />Check my setup</h2>
       <p>{to("checkup", "Check my setup")} tests the camera, alarm, phone, charger, ports and cables, lid, keyboard and mouse, connection and free space. Each shows <b>Working</b> or <b>Failed</b>, with what to do. The test picture is shown to you and not saved.</p>

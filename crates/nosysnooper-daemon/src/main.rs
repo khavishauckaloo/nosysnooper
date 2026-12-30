@@ -8,6 +8,7 @@ mod engine;
 mod media;
 mod ipc;
 mod net;
+mod phones;
 mod platform;
 
 use platform::{files, local, shortcuts};

@@ -40,6 +40,8 @@ pub struct Inner {
     /// Recent tests that are over. A phone that hears late stays quiet.
     tests_over: VecDeque<String>,
     pub store: Store,
+    /// When paired phones were last heard from.
+    pub phones: crate::phones::Seen,
     pub cfg: Config,
     pub machine: StateMachine,
     detector: Detector,
@@ -161,6 +163,7 @@ impl Engine {
         let cfg = store.config()?;
         let inner = Inner {
             own_lock: None,
+            phones: Default::default(),
             store,
             cfg,
             machine: StateMachine::default(),
@@ -591,6 +594,9 @@ impl Engine {
             disarmed_at_ms: 0,
             problems: Vec::new(),
             report: false,
+            phone: String::new(),
+            expected_files: 0,
+            revision: 0,
             test: false,
         };
         g.store.save_incident(&incident).map_err(|e| e.to_string())?;
@@ -1186,6 +1192,9 @@ impl Engine {
             disarmed_at_ms: 0,
             problems: Vec::new(),
             report: false,
+            phone: String::new(),
+            expected_files: 0,
+            revision: 0,
             test: g.drill.is_some(),
         };
         if let Err(e) = g.store.save_incident(&incident) {
@@ -1239,7 +1248,7 @@ impl Engine {
     }
 
     /// Why capture must stop for lack of room, if it must.
-    fn no_room(cfg: &Config) -> Option<String> {
+    pub fn no_room(cfg: &Config) -> Option<String> {
         if media::root().exists() && media::free_bytes(&media::root()).is_some_and(|b| b < DISK_RESERVE) {
             return Some("The disk is almost full.".into());
         }
@@ -1610,7 +1619,17 @@ impl Engine {
 
     /// Records that protection was not working, and tells paired phones.
     pub fn diagnostic(&self, g: &mut Inner, trigger: &str, detail: &str) -> String {
-        let i = Incident {
+        let i = Self::fresh_diagnostic(g, trigger, detail);
+        let _ = g.store.save_incident(&i);
+        if g.cfg.remote_notify && g.drill.as_ref().is_none_or(drill::Drill::tells_phones) {
+            let _ = g.store.enqueue(&i.id);
+        }
+        g.log(detail.to_string());
+        i.id
+    }
+
+    fn fresh_diagnostic(g: &Inner, trigger: &str, detail: &str) -> Incident {
+        Incident {
             id: new_id(),
             kind: IncidentKind::Diagnostic,
             at_ms: now_ms(),
@@ -1633,13 +1652,17 @@ impl Engine {
             disarmed_at_ms: 0,
             problems: Vec::new(),
             report: false,
+            phone: String::new(),
+            expected_files: 0,
+            revision: 0,
             test: g.drill.is_some(),
-        };
-        let _ = g.store.save_incident(&i);
-        if g.cfg.remote_notify && g.drill.as_ref().is_none_or(drill::Drill::tells_phones) {
-            let _ = g.store.enqueue(&i.id);
         }
-        g.log(detail.to_string());
+    }
+
+    /// The same about a phone that was protecting itself. Other phones are not told.
+    pub fn diagnostic_for(&self, g: &mut Inner, trigger: &str, detail: &str, phone: &nosysnooper_storage::Device) -> String {
+        let i = Incident { device_name: phone.name.clone(), phone: phone.id.clone(), test: false, ..Self::fresh_diagnostic(g, trigger, detail) };
+        let _ = g.store.save_incident(&i);
         i.id
     }
 
@@ -1666,7 +1689,7 @@ impl Engine {
         let _ = g.store.purge_older_than(g.cfg.retention_days);
         // The service stopped mid-recording: the file is there, unfinished.
         for i in g.store.incidents(50).unwrap_or_default() {
-            if i.capture == CaptureStatus::Recording {
+            if i.capture == CaptureStatus::Recording && i.phone.is_empty() {
                 let _ = g.store.update_incident(&i.id, |i| i.capture = CaptureStatus::Captured);
             }
         }
@@ -1689,6 +1712,11 @@ impl Engine {
             let s = system::suspended_ms();
             let slept = s - suspended;
             suspended = s;
+            if slept > 5_000 {
+                self.lock().phones.restart();
+            } else {
+                self.check_phones();
+            }
             let mut g = self.lock();
             if now - reset_check > 10_000 {
                 reset_check = now;
@@ -1713,7 +1741,7 @@ impl Engine {
                 let _ = g.store.purge_older_than(g.cfg.retention_days);
             // The service stopped mid-recording: the file is there, unfinished.
             for i in g.store.incidents(50).unwrap_or_default() {
-                if i.capture == CaptureStatus::Recording {
+                if i.capture == CaptureStatus::Recording && i.phone.is_empty() {
                     let _ = g.store.update_incident(&i.id, |i| i.capture = CaptureStatus::Captured);
                 }
             }

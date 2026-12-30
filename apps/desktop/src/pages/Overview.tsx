@@ -3,7 +3,7 @@ import { PORTS } from "../ports";
 import { call, type Camera, type Config, type Devices, type Incident, type Status } from "../api";
 import { ReportCard } from "../evidence";
 import { protectionLine, useCountdown } from "../protection";
-import { captureLabel, triggerLabel } from "../labels";
+import { alarming, captureLabel, guardLine, triggerLabel } from "../labels";
 import { Icon, attempt, usePoll, when, type Notify } from "../ui";
 
 const COPY = {
@@ -26,8 +26,8 @@ const link = (jump: Jump, page: string, setting: string) => ({
 
 export default function Overview({ status, refresh, notify, go, jump }: { status: Status; refresh: () => void; notify: Notify; go: (p: string) => void; jump: Jump }) {
   const config = usePoll<Config>("get_config", 1500).data;
-  const devices = usePoll<Devices>("devices", 1500).data;
-  const incidents = usePoll<Incident[]>("incidents", 2000).data;
+  const devices = usePoll<Devices>("devices", 1000).data;
+  const incidents = usePoll<Incident[]>("incidents", 2000).data?.filter((i) => !i.phone);
   const reports = usePoll<Incident[]>("reports", 1500);
   const latest = reports.data?.[0];
   const older = (reports.data?.length ?? 1) - 1;
@@ -80,6 +80,9 @@ export default function Overview({ status, refresh, notify, go, jump }: { status
 
   return (
     <>
+      {devices?.devices.filter(alarming).map((d) => (
+        <p key={d.id} className="note error" role="alert">{d.name}: {guardLine(d.guard)!.text}. <button className="link" onClick={() => go("phone-incidents")}>See phone incidents</button></p>
+      ))}
       {latest && (
         <section className="latest" aria-label="Latest summary">
           <ReportCard incident={latest} notify={notify} dismiss={() => dismiss(latest.id)} />
@@ -145,7 +148,7 @@ function DeviceSummary({ devices, notifying, jump }: { devices: Devices | null; 
   if (!list.length) return <p {...link(jump, "devices", "")}>No phone paired yet.</p>;
   const told = (d: { notify: boolean }) => notifying && d.notify;
   if (list.length > 3) return <p {...link(jump, "devices", "")}>{list.length} phones paired, {list.filter(connected).length} connected, {list.filter(told).length} notified.</p>;
-  return <dl className="phones">{list.map((d) => <div key={d.id} {...link(jump, "devices", `device-${d.id}`)}><dt>{d.name}</dt><dd>{connected(d) ? "Connected" : "Not connected"}{told(d) ? "" : ", not notified"}</dd></div>)}</dl>;
+  return <dl className="phones">{list.map((d) => <div key={d.id} {...link(jump, "devices", `device-${d.id}`)}><dt>{d.name}</dt><dd>{connected(d) ? "Connected" : "Not connected"}{told(d) ? "" : ", not notified"}{d.guard && <><br /><span className={`state ${guardLine(d.guard)!.tone}`}>{guardLine(d.guard)!.text}</span></>}</dd></div>)}</dl>;
 }
 
 function CameraCard({ config, notify, jump }: { config: Config | null; notify: Notify; jump: Jump }) {

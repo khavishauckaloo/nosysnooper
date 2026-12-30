@@ -1,4 +1,4 @@
-import type { Incident } from "./api";
+import type { Device, Guard, Incident } from "./api";
 
 const TRIGGERS: Record<string, string> = {
   key: "Key press", click: "Mouse click", motion: "Mouse movement", scroll: "Scrolling", touch: "Touch",
@@ -8,11 +8,16 @@ const TRIGGERS: Record<string, string> = {
   pin_reset: "PIN reset", test: "Test alert",
   lid_closed: "Lid closed", charger_unplugged: "Charger unplugged", camera_blocked: "Camera view blocked", usb_plugged: "USB device plugged in", usb_unplugged: "USB device unplugged",
   display_plugged: "Screen cable plugged in", display_unplugged: "Screen cable unplugged",
-  headphones_plugged: "Headphones plugged in", headphones_unplugged: "Headphones unplugged",
+  headphones_plugged: "Headphones plugged in",
   cable_plugged: "Network cable plugged in", cable_unplugged: "Network cable unplugged",
   sd_card_plugged: "SD card inserted", sd_card_unplugged: "SD card removed",
   type_c_plugged: "Type-C device plugged in", type_c_unplugged: "Type-C device unplugged",
   connection_lost: "Connection lost", battery_low: "Battery low",
+  volume_button: "Volume button pressed", screen_on: "Screen turned on", phone_unlocked: "Phone unlocked", phone_touched: "Screen touched",
+  phone_moved: "Phone moved", out_of_pocket: "Taken out of a pocket or bag", wrong_unlock: "Wrong screen lock attempt",
+  headphones_unplugged: "Headphones unplugged", sim_removed: "SIM card removed", flight_mode: "Flight mode turned on",
+  wifi_lost: "Wi-Fi lost", bluetooth_lost: "Bluetooth lost", phone_restarted: "Phone restarted while protected",
+  phone_interrupted: "Phone protection interrupted", phone_lost: "Lost contact with the phone",
 };
 export const SOURCES: [string, string][] = [
   ["keyboard", "Keyboard"], ["mouse", "Mouse"], ["touchpad", "Touchpad / trackpad"], ["touchscreen", "Touchscreen"],
@@ -41,7 +46,22 @@ export function deliveryLabel(i: Incident) {
   return d.some((x) => x.status === "relayed") ? "Sent to relay, not yet received" : "Waiting for phone";
 }
 
-export const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+/** One line on a phone's own protection, or null if it never said. */
+export function guardLine(g: Guard | null | undefined): { tone: "idle" | "wait" | "on" | "bad"; text: string } | null {
+  if (!g) return null;
+  if (g.lost) return { tone: "bad", text: "Lost contact while protected" };
+  switch (g.state) {
+    case "starting": return { tone: "wait", text: `Protection starting in ${Math.ceil(g.starts_in_ms / 1000)} s` };
+    case "on": return { tone: "on", text: "Protected" };
+    case "alarm": return { tone: "bad", text: `Intruder alert${g.trigger ? `: ${TRIGGERS[g.trigger] ?? g.trigger}` : ""}` };
+    case "private": return { tone: "idle", text: "Protection not shared" };
+    default: return { tone: "idle", text: "Not protected" };
+  }
+}
+/** Phones that need looking at now. */
+export const alarming = (d: Device) => !!d.guard && (d.guard.lost || d.guard.state === "alarm");
+
+export const baseName = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 
 export function duration(secs: number) {
   if (secs < 120) return `${secs} second${secs === 1 ? "" : "s"}`;

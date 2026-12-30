@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { call, type Devices as List } from "../api";
 import { Confirm } from "../dialogs";
+import { guardLine } from "../labels";
 import { Check, Icon, Toggle, attempt, usePoll, useSelection, useView, when, type Notify } from "../ui";
 
 interface Pairing { stage: "idle" | "waiting" | "confirm" | "approved"; name?: string; confirm?: string; ip?: string; mac?: string; replaces?: string | null }
 
 export default function Devices({ notify }: { notify: Notify }) {
-  const { data, error, refresh } = usePoll<List>("devices", 2000);
+  const { data, error, refresh } = usePoll<List>("devices", 1000);
   const [f, setF] = useState({ text: "", order: "new", show: "all" });
   const { view, toggle } = useView("devices");
   const all = data?.devices ?? [];
@@ -28,7 +29,7 @@ export default function Devices({ notify }: { notify: Notify }) {
   return (
     <div className="fill">
       <h1>Devices</h1>
-      <p className="lead">Phones that receive incidents from this computer.</p>
+      <p className="lead">Phones that receive incidents from this computer, and can protect themselves.</p>
       {error && <p className="note error" role="alert">{error.message}</p>}
       {data?.error && <p className="note error" role="alert">{data.error}</p>}
       {data && !data.port && !data.error && <p className="note warn">Local network access is off, so phones cannot pair. Turn it on in Settings.</p>}
@@ -66,6 +67,13 @@ export default function Devices({ notify }: { notify: Notify }) {
                 <div><dt>IP address</dt><dd>{d.ip || "Not available"}</dd></div>
                 <div><dt>MAC address</dt><dd>{d.mac || "Not available"}</dd></div>
               </dl>
+              {d.guard && <>
+                <p className={`state ${guardLine(d.guard)!.tone}`} role="status">Phone protection: {guardLine(d.guard)!.text}</p>
+                {d.guard.battery !== null && <p className="mut">Battery {d.guard.battery}%{d.guard.charging && ", charging"}. Last heard {when(d.guard.heard_ms)}.</p>}
+                {d.guard.rows.length > 0 && <details><summary>Choices on this phone</summary>
+                  <dl className="response">{d.guard.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                  <p className="mut">Change them in the phone app.</p></details>}
+              </>}
               <Toggle label="Send incidents to this phone" checked={d.notify}
                 onChange={(v) => attempt(notify, async () => { await call("set_device_notify", { id: d.id, notify: v }); notify(v ? `${d.name} will receive incidents.` : `${d.name} will no longer receive incidents.`); await refresh(); })} />
               <button className="btn danger" onClick={() => setAsk({ question: `Remove ${d.name}? It will stop receiving incidents.`, yes: "Remove",

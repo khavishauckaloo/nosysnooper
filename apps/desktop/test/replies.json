@@ -83,7 +83,8 @@
   "typec_trigger": "plugged_in",
   "usb_alert": false,
   "usb_trigger": "plugged_in",
-  "volume": 100
+  "volume": 100,
+  "phone_watch": true
  },
  "devices": {
   "devices": [
@@ -94,7 +95,27 @@
     "last_seen_ms": 0,
     "mac": "",
     "name": "Test phone",
-    "notify": true
+    "notify": true,
+    "guard": {
+     "state": "alarm",
+     "since_ms": 1798452249830,
+     "starts_in_ms": 0,
+     "battery": 71,
+     "charging": false,
+     "trigger": "volume_button",
+     "rows": [
+      [
+       "What sets it off",
+       "Volume buttons"
+      ],
+      [
+       "Alarm",
+       "At once"
+      ]
+     ],
+     "heard_ms": 1798452252982,
+     "lost": false
+    }
    }
   ],
   "error": null,
@@ -129,7 +150,42 @@
    "report": true,
    "source": "keyboard",
    "test": false,
-   "trigger": "key"
+   "trigger": "key",
+   "phone": "",
+   "expected_files": 0
+  },
+  {
+   "acknowledged": false,
+   "alarm": "sounded",
+   "alarm_at_ms": 0,
+   "at_ms": 1798452249830,
+   "capture": {
+    "status": "captured"
+   },
+   "deliveries": [],
+   "detail": "Volume button pressed",
+   "device_name": "Test phone",
+   "disarmed_at_ms": 1798452252224,
+   "done_files": 2,
+   "files": [
+    "/home/user/NosySnooper/Phones/x/00001.jpg",
+    "/home/user/NosySnooper/Phones/x/00002.jpg"
+   ],
+   "folder": "/home/user/NosySnooper/Photos",
+   "id": "p1a2b-0001",
+   "kind": "interaction",
+   "media": "photo",
+   "media_secs": 0,
+   "notes": "",
+   "phone_alarm": false,
+   "problems": [],
+   "repeats": 0,
+   "report": true,
+   "source": "other",
+   "test": false,
+   "trigger": "volume_button",
+   "phone": "1a2bc1b9136-073eaae5",
+   "expected_files": 3
   }
  ],
  "reports": [
@@ -161,7 +217,9 @@
    "report": true,
    "source": "keyboard",
    "test": false,
-   "trigger": "key"
+   "trigger": "key",
+   "phone": "",
+   "expected_files": 0
   }
  ],
  "drills": [

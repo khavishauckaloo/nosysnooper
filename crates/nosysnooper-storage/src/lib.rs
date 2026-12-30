@@ -387,7 +387,7 @@ mod tests {
             id: id.into(), kind: IncidentKind::Interaction, at_ms, device_name: "pc".into(), trigger: "key".into(),
             source: String::new(), detail: String::new(), capture: CaptureStatus::Pending, alarm: AlarmStatus::Disabled,
             media: String::new(), files: Vec::new(), phone_alarm: false, repeats: 0, notes: String::new(), acknowledged: false,
-            folder: String::new(), done_files: 0, media_secs: 0, alarm_at_ms: 0, disarmed_at_ms: 0, problems: Vec::new(), report: false, test: false,
+            folder: String::new(), done_files: 0, media_secs: 0, alarm_at_ms: 0, disarmed_at_ms: 0, problems: Vec::new(), report: false, phone: String::new(), expected_files: 0, revision: 0, test: false,
         }
     }
 

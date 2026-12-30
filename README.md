@@ -40,6 +40,7 @@
 - [What it can do about it](#what-it-can-do-about-it)
 - [Ways to arm](#ways-to-arm)
 - [The phone app](#the-phone-app)
+- [Protecting the phone](#protecting-the-phone)
 - [Settings](#settings)
 - [Good to know](#good-to-know)
 - [Updating and uninstalling](#updating-and-uninstalling)
@@ -51,7 +52,8 @@
 
 NosySnooper watches over a computer while you are away from it. Turn protection
 on ("arm" it). If someone then touches the computer, it keeps a record, and can
-take pictures, sound an alarm and alert your phone.
+take pictures, sound an alarm and alert your phone. The phone app can protect the
+phone itself in the same way.
 
 | Question | Answer |
 |---|---|
@@ -135,7 +137,8 @@ yourself, see [installation](docs/installation.md#phone-android-8-or-newer).
 | USB, screen cable, headphones, network cable, SD card, Type-C | No | Choose "plugged in" or "unplugged" for each |
 | Wi-Fi or internet lost | No | The phone may not be reachable then |
 
-Picking up or moving the computer is not noticed.
+Picking up or moving the computer is not noticed. The phone app notices it for the
+phone: see [Protecting the phone](#protecting-the-phone).
 
 <p align="center">
   <img src="docs/screenshots/ports.png" width="720" alt="Ports and cables settings">
@@ -187,14 +190,57 @@ nothing. Arming never turns on by itself after a restart.
 
 | Section | What it does |
 |---|---|
-| Home | Shows whether the computer is protected. Arm or disarm with your PIN. |
-| Incidents | Shows alerts, pictures and video. Delete them on the computer. |
+| Home | Shows whether the computer and the phone are protected, and turns each on or off |
+| Computer incidents | Shows alerts, pictures and video. Delete them on the computer. |
+| Phone incidents | What happened to the phone itself |
+| Phone protection | What sets it off, timing, alarm, front camera and phone PIN |
 | Settings | App lock, its own "protection started" sound, background delivery, unpair |
 | Help | How to use the app |
 | About | Version and licence |
 
 The phone also warns you if an armed computer is not heard from for two minutes,
 and as soon as protection is stopped on the computer while armed.
+
+## Protecting the phone
+
+Press **Protect this phone** in the app and put the phone down. It works with or
+without a paired computer.
+
+| It notices | On at first? | Notes |
+|---|:---:|---|
+| Volume buttons | Yes | Another app playing music can receive them first |
+| Power button, or the screen turned on | Yes | Calls do not count |
+| Phone unlocked, or its Protected screen touched | Yes | |
+| Picked up or moved | Yes | Less, normal or more sensitive |
+| Charger, headphone jack or USB device unplugged | Yes | |
+| SIM, SD or memory card removed | Yes | If the phone has one |
+| Flight mode turned on | Yes | |
+| Taken out of a pocket or bag | No | If it was covered at the start |
+| Wrong screen lock attempts | No | Android asks you to allow it |
+| Wi-Fi or Bluetooth lost | No | Both can drop by themselves |
+
+| Response | At first |
+|---|---|
+| Time to put the phone down | 10 s, 0 to 600 |
+| Alarm at full volume until you turn it off | At once, or after up to 60 s |
+| Front camera, with the screen on or off | A photo every 5 s until it is turned off, or video |
+| Copies on the computer | On, once paired. Files go over the same Wi-Fi only |
+| Low battery warning | At 15% |
+| Turn off with a fingerprint as well as the phone PIN | Off. Needs Android 9 or newer |
+
+On the computer, **Phone incidents** lists these apart from the computer's own.
+**Devices** and the **Overview** show whether each phone is protected, and a
+protected phone that is not heard from for three minutes is reported.
+
+| Limit | Detail |
+|---|---|
+| Switching off | No app can stop a long press on the power button |
+| After a restart | Protection stays off until you turn it on |
+| Notice | Android shows one while the phone is protected, and a sign while the camera is used |
+
+<p align="center">
+  <img src="docs/screenshots/phone-incidents.png" width="720" alt="What happened to a phone, on the computer">
+</p>
 
 ## Settings
 
@@ -209,6 +255,7 @@ and as soon as protection is stopped on the computer while armed.
 | Use the camera | Pictures or video | On |
 | Alert when the camera view is blocked | Checks a picture every few seconds | Off |
 | Send media live to phones | Copies pictures and video to your phone | Off |
+| Tell me about my phones | Notification when something happens to a protected phone | On |
 | Alarm on this computer / on phones | Sounds on activity | Off / Off |
 | Alarm volume | Level used while the alarm sounds | 100% |
 | Keep the alarm unmuted | Undoes muting while it sounds | On |
@@ -271,6 +318,7 @@ More in [troubleshooting](docs/troubleshooting.md).
 | What | Location |
 |---|---|
 | Pictures and video | `~/NosySnooper/Photos` and `~/NosySnooper/Videos` |
+| Copies from phones | `~/NosySnooper/Phones` |
 | Incidents and settings | `~/.local/share/nosysnooper` |
 | On Windows | `NosySnooper` in your user folder, and `%LOCALAPPDATA%\NosySnooper` |
 

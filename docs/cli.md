@@ -15,13 +15,13 @@ fish. Open a new terminal after installing.
 |---|---|
 | `nosysnooper status` | Protection, service, input, camera, alarm and PIN |
 | `nosysnooper arm` / `disarm` | Turn protection on or off |
-| `nosysnooper incidents` | List. Filters: `--source`, `--kind`, `--since`, `--until`, `--unreviewed`, `--media photo\|video\|none`, `--limit` |
+| `nosysnooper incidents` | List. Filters: `--source`, `--kind`, `--since`, `--until`, `--unreviewed`, `--media photo\|video\|none`, `--limit`. `--phones` lists what happened to your phones |
 | `nosysnooper incidents show ID` | One incident |
 | `nosysnooper incidents export ID…` | Copy incidents and photos to `~/Downloads` |
 | `nosysnooper incidents review ID…` | Mark as reviewed |
 | `nosysnooper incidents note -t "text" ID…` | Add a note |
 | `nosysnooper incidents delete ID…` | Delete permanently, on paired phones too; `--keep-on-phones` leaves their copies |
-| `nosysnooper devices` | Paired phones |
+| `nosysnooper devices` | Paired phones, and whether each is protected |
 | `nosysnooper devices pair` | Show a QR code and pair (`register` also works) |
 | `nosysnooper devices remove ID…` | Unpair |
 | `nosysnooper devices notify ID on\|off` | Turn sending to one phone on or off |

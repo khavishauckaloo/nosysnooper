@@ -56,9 +56,11 @@ public class NosySnooperService extends Service {
     private static volatile String rev = "";
     private final java.util.concurrent.ExecutorService copier = java.util.concurrent.Executors.newSingleThreadExecutor();
     private volatile boolean copying;
+    /** Where the computer last answered on the local network, or null. */
+    private volatile String lastHost;
 
     private volatile boolean running;
-    private Thread worker;
+    private Thread worker, reporter;
     private MediaPlayer player;
     /** The short "protection is active" alarm, and the arming it is waiting for. */
     private MediaPlayer cue;
@@ -69,7 +71,7 @@ public class NosySnooperService extends Service {
     private final Runnable loud = new Runnable() {
         public void run() {
             if (player == null && cue == null) return;
-            fullVolume();
+            Loudness.hold(NosySnooperService.this, "computer");
             main.postDelayed(this, cue != null ? 150 : 500);
         }
     };
@@ -149,7 +151,7 @@ public class NosySnooperService extends Service {
         cue.release();
         cue = null;
         // The full alarm, if it is ringing, keeps the volume up.
-        if (player == null) restoreVolume();
+        if (player == null) Loudness.release(this, "computer");
     }
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
@@ -192,7 +194,7 @@ public class NosySnooperService extends Service {
     @Override
     public void onCreate() {
         // Left turned up if Android ended the app while it was ringing.
-        restoreVolume();
+        Loudness.restoreIfIdle(this);
         NotificationChannels.create(this, QUIET, "Connection status", 2);
         NotificationChannels.create(this, ALERTS, "Security incidents", 4);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
@@ -234,6 +236,12 @@ public class NosySnooperService extends Service {
                 }
             });
             worker.start();
+            reporter = new Thread(new Runnable() {
+                public void run() {
+                    reports();
+                }
+            });
+            reporter.start();
         }
         return START_STICKY;
     }
@@ -244,6 +252,7 @@ public class NosySnooperService extends Service {
         rev = "";
         copier.shutdownNow();
         if (worker != null) worker.interrupt();
+        if (reporter != null) reporter.interrupt();
         stopAlarm();
         stopCue();
         main.removeCallbacks(sayActive);
@@ -270,6 +279,7 @@ public class NosySnooperService extends Service {
     }
 
     private void notifications(int id, Notification n) {
+        if (id != 1) GuardService.ownNotice();
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(id, n);
     }
 
@@ -282,7 +292,7 @@ public class NosySnooperService extends Service {
             // Stay awake while the computer is armed. With the sound for active
             // protection on, also while the computer is in touch, so that arming
             // is heard with the screen off.
-            if (armed || Store.own(this).getBoolean("active_sound", true) && System.currentTimeMillis() - heardAt < Protocol.FRESH_MS) {
+            if (armed || !GuardService.guard(this).isOff() || Store.own(this).getBoolean("active_sound", true) && System.currentTimeMillis() - heardAt < Protocol.FRESH_MS) {
                 wake.acquire(120000);
                 wifi.acquire();
             } else {
@@ -352,6 +362,7 @@ public class NosySnooperService extends Service {
                 JSONObject r = new JSONObject(new String(lan(p, host, "GET", "/v1/events?after=" + seq + "&wait=" + wait
                         + "&app=" + Store.appId(this) + "&state=" + computerState + "&alarm=" + computerAlarm + "&rev=" + rev, null), "UTF-8"));
                 connection = "Connected";
+                lastHost = host;
                 address = "IP address " + host + "\nPort " + p.getInt("port");
                 computerState = r.getJSONObject("state").getString("name");
                 computerAlarm = r.getBoolean("alarm_active");
@@ -390,11 +401,18 @@ public class NosySnooperService extends Service {
                 last = e;
             }
         }
+        lastHost = null;
         if (last != null) throw last;
         return false;
     }
 
     private void forget(JSONArray ids) {
+        int own = GuardService.records(this).delete(ids);
+        if (own > 0) {
+            changes++;
+            news.add(own == 1 ? "A phone incident deleted on the computer was removed from this phone."
+                    : own + " phone incidents deleted on the computer were removed from this phone.");
+        }
         int count = Store.forget(this, ids);
         if (count == 0) return;
         changes++;
@@ -538,6 +556,116 @@ public class NosySnooperService extends Service {
             if (olderRelay.status != 403 && olderRelay.status != 404) throw olderRelay;
         } catch (javax.crypto.AEADBadTagException forged) {
             // Not from the paired computer.
+        }
+    }
+
+    /** What the computer last answered about this phone's own incidents, for the screen. */
+    static volatile String shared = "";
+
+    /** Keeps the computer up to date about this phone: at once when something changes, and every minute while protected. */
+    private void reports() {
+        while (running) {
+            final Guard guard = GuardService.guard(this);
+            try {
+                GuardService.awaitChange(guard.isOff() ? 20000 : 5000);
+                JSONObject p = Store.pairing(this);
+                if (p == null || !running) return;
+                Link link = new Link(p);
+                link.between();
+                if (guard.rules().share) {
+                    int files = Uploader.push(GuardService.records(this), link, new Uploader.Encoder() {
+                        public String encode(byte[] data) {
+                            return Base64.encodeToString(data, Base64.NO_WRAP);
+                        }
+                    });
+                    if (files > 0 && guard.isOff()) news.add(files == 1 ? "1 phone file was copied to your computer." : files + " phone files were copied to your computer.");
+                }
+                shared = "";
+            } catch (InterruptedException stopping) {
+                return;
+            } catch (Protocol.HttpError e) {
+                shared = e.status == 507 ? "Your computer has no room for more pictures and video."
+                        : e.status == 404 ? "Update NosySnooper on your computer to see this phone there." : "";
+                pause(5000);
+            } catch (Exception unreachable) {
+                shared = "Waiting for your computer. Nothing is lost.";
+                pause(5000);
+            }
+        }
+    }
+
+    /** The status last sent, so that the same one is not sent again. */
+    private String sentStatus = "";
+    private long sentAt;
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException stopping) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** The local network first, then the relay, which takes short messages only. */
+    private final class Link implements Uploader.Link {
+        private final JSONObject p;
+        private String host;
+
+        Link(JSONObject p) {
+            this.p = p;
+            host = lastHost;
+        }
+
+        private byte[] post(String path, byte[] body) throws Exception {
+            Exception last = null;
+            for (String h : (host != null ? host : p.getString("hosts")).split(",")) {
+                try {
+                    byte[] answer = Protocol.lanBytes(h, p.getInt("port"), p.getString("fingerprint"), p.getString("token"), "POST", path, body, 20000);
+                    host = h;
+                    return answer;
+                } catch (Protocol.HttpError e) {
+                    throw e;
+                } catch (java.io.IOException tryNext) {
+                    last = tryNext;
+                }
+            }
+            host = null;
+            throw last == null ? new java.io.IOException("No address") : last;
+        }
+
+        public JSONObject report(JSONObject body) throws Exception {
+            try {
+                return new JSONObject(new String(post("/v1/phone", body.toString().getBytes("UTF-8")), "UTF-8"));
+            } catch (Protocol.HttpError e) {
+                throw e;
+            } catch (java.io.IOException away) {
+                if (p.isNull("relay") || !p.has("relay")) throw away;
+                upstream(p, body.put("cmd", "phone").put("sent_ms", System.currentTimeMillis()));
+                return null;
+            }
+        }
+
+        public void between() throws Exception {
+            JSONObject status = GuardService.status(NosySnooperService.this);
+            // A countdown is sent once; the computer counts by itself.
+            String key = p.getString("fingerprint") + new JSONObject(status.toString()).put("at_ms", 0).put("starts_in_ms", 0);
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (key.equals(sentStatus) && (GuardService.guard(NosySnooperService.this).isOff() || now - sentAt < 60000)) return;
+            report(new JSONObject().put("status", status));
+            sentStatus = key;
+            sentAt = now;
+        }
+
+        public boolean carriesFiles() {
+            return host != null;
+        }
+
+        public JSONObject file(String query, byte[] piece) throws Exception {
+            return new JSONObject(new String(post("/v1/phone/file?" + query, piece), "UTF-8"));
+        }
+
+        public boolean wanted() {
+            return running && GuardService.guard(NosySnooperService.this).rules().share;
         }
     }
 
@@ -700,30 +828,6 @@ public class NosySnooperService extends Service {
         }
     }
 
-    private void fullVolume() {
-        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
-        try {
-            SharedPreferences p = Store.own(this);
-            int now = audio.getStreamVolume(AudioManager.STREAM_ALARM), max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-            if (!p.contains("volume_before")) p.edit().putInt("volume_before", now).apply();
-            audio.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_UNMUTE, 0);
-            if (now != max) audio.setStreamVolume(AudioManager.STREAM_ALARM, max, 0);
-        } catch (SecurityException doNotDisturb) {
-            // Android does not let an app change it in this mode.
-        }
-    }
-
-    private void restoreVolume() {
-        SharedPreferences p = Store.own(this);
-        if (!p.contains("volume_before")) return;
-        try {
-            ((AudioManager) getSystemService(AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_ALARM, p.getInt("volume_before", 0), 0);
-        } catch (SecurityException doNotDisturb) {
-            // Left as it is.
-        }
-        p.edit().remove("volume_before").apply();
-    }
-
     private void stopAlarm() {
         ringing = false;
         testing = false;
@@ -732,10 +836,11 @@ public class NosySnooperService extends Service {
         main.removeCallbacks(loud);
         main.removeCallbacks(endTest);
         ((Vibrator) getSystemService(VIBRATOR_SERVICE)).cancel();
+        GuardService.vibrateAgain(this);
         if (player != null) {
             player.release();
             player = null;
-            restoreVolume();
+            Loudness.release(this, "computer");
         }
     }
 

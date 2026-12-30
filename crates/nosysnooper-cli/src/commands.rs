@@ -129,6 +129,7 @@ fn list_incidents(client: &Client, cli: &Cli, f: &Filter) -> Result<u8, Fail> {
                 && f.kind.is_none_or(|k| i["kind"] == match k { KindArg::Interaction => "interaction", KindArg::System => "diagnostic" })
                 && since.is_none_or(|t| at >= t)
                 && until.is_none_or(|t| at < t)
+                && f.phones != s(&i["phone"]).is_empty()
                 && (!f.unreviewed || i["acknowledged"] == false)
                 && f.media.is_none_or(|m| s(&i["media"]) == match m { MediaArg::Photo => "photo", MediaArg::Video => "video", MediaArg::None => "" })
         })
@@ -141,7 +142,7 @@ fn list_incidents(client: &Client, cli: &Cli, f: &Filter) -> Result<u8, Fail> {
                 s(&i["id"]).into(),
                 time(i["at_ms"].as_i64().unwrap_or(0)),
                 s(&i["trigger"]).replace('_', " "),
-                s(&i["source"]).into(),
+                if s(&i["phone"]).is_empty() { s(&i["source"]) } else { s(&i["device_name"]) }.into(),
                 match s(&i["media"]) {
                     "" => s(&i["capture"]["status"]).into(),
                     m => format!("{m}, {}", s(&i["capture"]["status"])),
@@ -165,9 +166,12 @@ fn incidents(client: &Client, cli: &Cli, action: &IncidentCmd) -> Result<u8, Fai
                 let field = |k: &str, v: String| println!("{k:<12}{}", clean(&v));
                 field("ID", s(&i["id"]).into());
                 field("Time", time(i["at_ms"].as_i64().unwrap_or(0)));
-                field("Computer", s(&i["device_name"]).into());
+                let phone = !s(&i["phone"]).is_empty();
+                field(if phone { "Phone" } else { "Computer" }, s(&i["device_name"]).into());
                 field("Event", s(&i["trigger"]).replace('_', " "));
-                field("Source", s(&i["source"]).into());
+                if !phone {
+                    field("Source", s(&i["source"]).into());
+                }
                 field("Details", s(&i["detail"]).into());
                 let reason = i["capture"]["reason"].as_str().map(|r| format!(": {r}")).unwrap_or_default();
                 let what = match s(&i["media"]) { "video" => "Video", _ => "Photo" };
@@ -175,10 +179,14 @@ fn incidents(client: &Client, cli: &Cli, action: &IncidentCmd) -> Result<u8, Fai
                 for f in i["files"].as_array().into_iter().flatten() {
                     field("File", s(f).into());
                 }
-                field("PC alarm", s(&i["alarm"]).into());
+                field(if phone { "Alarm" } else { "PC alarm" }, s(&i["alarm"]).into());
                 let d = i["deliveries"].as_array().cloned().unwrap_or_default();
                 let got = d.iter().filter(|x| x["status"] == "acked").count();
-                field("Delivery", format!("received by {got} of {} phone(s)", d.len()));
+                if phone {
+                    field("Copied", format!("{} of {} file(s)", i["done_files"], i["expected_files"]));
+                } else {
+                    field("Delivery", format!("received by {got} of {} phone(s)", d.len()));
+                }
                 field("Reviewed", if i["acknowledged"] == true { "yes" } else { "no" }.into());
                 if !s(&i["notes"]).is_empty() {
                     field("Notes", s(&i["notes"]).into());
@@ -254,6 +262,19 @@ fn pair(client: &Client, cli: &Cli) -> Result<u8, Fail> {
     }
 }
 
+/// A phone's own protection, as it last said.
+fn phone_state(g: &Value) -> &'static str {
+    match s(&g["state"]) {
+        _ if g["lost"] == true => "lost contact",
+        "starting" => "starting",
+        "on" => "on",
+        "alarm" => "ALERT",
+        "private" => "not shared",
+        "off" => "off",
+        _ => "not known",
+    }
+}
+
 fn devices(client: &Client, cli: &Cli, action: &DeviceCmd) -> Result<u8, Fail> {
     match action {
         DeviceCmd::List => {
@@ -268,12 +289,13 @@ fn devices(client: &Client, cli: &Cli, action: &DeviceCmd) -> Result<u8, Fail> {
                         if d["notify"] == true { "on" } else { "off" }.into(),
                         match s(&d["ip"]) { "" => "not available", ip => ip }.into(),
                         match s(&d["mac"]) { "" => "not available", mac => mac }.into(),
+                        phone_state(&d["guard"]).into(),
                     ]
                 }).collect();
                 if rows.is_empty() {
                     println!("No phone paired. Pair one with: nosysnooper devices pair");
                 } else {
-                    table(&["ID", "NAME", "LAST SEEN", "NOTIFY", "IP ADDRESS", "MAC ADDRESS"], &rows);
+                    table(&["ID", "NAME", "LAST SEEN", "NOTIFY", "IP ADDRESS", "MAC ADDRESS", "PHONE PROTECTION"], &rows);
                 }
                 if let Some(e) = r["error"].as_str() {
                     println!("{}", clean(e));

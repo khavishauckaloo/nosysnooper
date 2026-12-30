@@ -130,6 +130,8 @@ pub struct Config {
     pub pc_alarm: bool,
     pub phone_alarm: bool,
     pub remote_notify: bool,
+    /// Say so on this computer when something happens to a protected phone.
+    pub phone_watch: bool,
     pub sound: Sound,
     /// A file in the Custom Alarms folder to play instead of `sound`, or empty.
     pub custom_sound: String,
@@ -199,6 +201,7 @@ impl Default for Config {
             pc_alarm: false,
             phone_alarm: false,
             remote_notify: true,
+            phone_watch: true,
             sound: Sound::Siren,
             custom_sound: String::new(),
             volume: 100,

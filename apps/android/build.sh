@@ -13,11 +13,14 @@ KEY="${NOSYSNOOPER_KEYSTORE:-$HOME/.android/nosysnooper-debug.keystore}"
 # is passed through the environment so that it never shows in the process list.
 export NOSYSNOOPER_KEYSTORE_PASSWORD="${NOSYSNOOPER_KEYSTORE_PASSWORD:-android}"
 rm -rf "$OUT"
-mkdir -p "$OUT/gen" "$OUT/classes"
+mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/stubs"
 aapt package -f -m -J "$OUT/gen" -M AndroidManifest.xml -S res -I "$JAR"
-javac -nowarn -source 8 -target 8 -classpath "$JAR:$ZXING" -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java')
+# Newer Android classes, for the compiler only. They stay out of the app.
+javac -nowarn -source 8 -target 8 -classpath "$JAR" -d "$OUT/stubs" $(find stubs -name '*.java')
+javac -nowarn -source 8 -target 8 -classpath "$JAR:$ZXING:$OUT/stubs" -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java')
 dalvik-exchange --dex --output="$OUT/classes.dex" "$OUT/classes" "$ZXING"
 aapt package -f -M AndroidManifest.xml -S res -I "$JAR" -F "$OUT/unaligned.apk"
+python3 manifest.py "$OUT/unaligned.apk"
 (cd "$OUT" && aapt add unaligned.apk classes.dex >/dev/null)
 zipalign -f 4 "$OUT/unaligned.apk" "$OUT/aligned.apk"
 if [ ! -f "$KEY" ]; then

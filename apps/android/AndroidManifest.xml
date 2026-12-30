@@ -6,7 +6,7 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only for scanning the pairing code, while that screen is open. -->
+    <!-- For scanning the pairing code, and for pictures while this phone is protected and something happens to it. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -16,6 +16,17 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Puts the PIN screen in front when the phone's own alarm sounds. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Turning phone protection off with a fingerprint, if the owner turns that on. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
+    <!-- Only asked for when the owner turns on "Bluetooth lost". -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application android:label="NosySnooper" android:icon="@drawable/icon" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/NosySnooper">
@@ -33,7 +44,19 @@
                 <data android:scheme="nosysnooper" android:host="pair" />
             </intent-filter>
         </activity>
+        <activity android:name=".GuardActivity" android:exported="false" android:launchMode="singleInstance" android:taskAffinity=""
+            android:excludeFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
         <service android:name=".NosySnooperService" android:exported="false" />
+        <!-- numStars stands for foregroundServiceType, which the SDK used here does not know. build.sh swaps it. 64 is "camera". -->
+        <service android:name=".GuardService" android:exported="false" android:numStars="64" />
+        <!-- Wrong tries at the screen lock, if the owner turns that on. -->
+        <receiver android:name=".AdminReceiver" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

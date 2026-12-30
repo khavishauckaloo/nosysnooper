@@ -110,7 +110,8 @@ function App() {
         <main className="w">
           {page !== "overview" && <ProtectionState status={status} />}
           {page === "messages" ? <Messages notify={notify} />
-            : page === "incidents" ? <Incidents notify={notify} />
+            : page === "incidents" ? <Incidents key="computer" notify={notify} />
+            : page === "phone-incidents" ? <Incidents key="phones" phones notify={notify} />
             : page === "devices" ? <Devices notify={notify} />
             : page === "protection" ? <Protection notify={notify} status={status} refresh={refresh} />
             : page === "settings" ? <Settings notify={notify} onUninstall={() => setUninstalling(true)} />

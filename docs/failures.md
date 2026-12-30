@@ -31,6 +31,13 @@
 | Your alarm sound is missing or will not play | Plays a built-in sound | A message, and in the summary | Yes | In the incident |
 | Storage limit reached | Stops pictures and video; deletes nothing | In the summary | Yes, without new photos | In the incident |
 | Phone loses the network while media is being copied | Carries on from where it stopped at the next contact | "3 of 10 received" | Yes | |
+| Protected phone cannot reach the computer | Keeps everything on the phone and sends it later | "Waiting for your computer" | Yes | |
+| Protected phone switched off, in flight mode or out of range | | The computer reports lost contact after 3 minutes | Unknown | Phone incidents |
+| Android ends the app on a protected phone | Goes on when Android starts it again | | After the gap | The gap, if over 45 s |
+| Protected phone restarts | | Notice on the phone | **No** | On the phone |
+| Front camera busy or refused | Tries again at the next picture | In the incident | Yes | In the incident |
+| Phone storage almost full (300 MB left) | Stops pictures and video | In the incident | Yes | In the incident |
+| Computer has no room for phone files | Files stay on the phone | On the phone and in the incident | Yes | In the incident |
 | Arm or disarm from the phone gets no answer | Reports no change | "Not armed" or "Not disarmed", with the reason | Check the state | |
 | System volume muted or low, or headphones in | Unmutes, sets the chosen volume and uses the speakers, then restores | The alarm | Yes | |
 | `pactl` missing or the sound system does not answer | Plays at whatever the system is set to. NosySnooper cannot tell whether that is silent | Shows "sounded" | Yes | |

@@ -76,6 +76,15 @@ pub struct Incident {
     /// The owner has not yet dismissed the summary of this session.
     #[serde(default)]
     pub report: bool,
+    /// The paired phone this happened to, by device ID. Empty for this computer.
+    #[serde(default)]
+    pub phone: String,
+    /// How many files the phone has of it. `done_files` of them are here.
+    #[serde(default)]
+    pub expected_files: u32,
+    /// Counts the phone's changes, so that a late message cannot undo a newer one.
+    #[serde(default)]
+    pub revision: u32,
     /// Made by a "Simulate Intruder" test and removed when it ends.
     #[serde(default)]
     pub test: bool,

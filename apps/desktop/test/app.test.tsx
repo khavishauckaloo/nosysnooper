@@ -158,7 +158,7 @@ test("arming locks the app, and a test does not", async () => {
 
 test("every page opens, and every control on it can be used", async () => {
   await signIn();
-  for (const page of ["Incidents", "Messages", "Protection", "Devices", "Settings", "Check my setup", "Simulate Intruder", "Manual", "About", "Overview"]) {
+  for (const page of ["Incidents", "Phone incidents", "Messages", "Protection", "Devices", "Settings", "Check my setup", "Simulate Intruder", "Manual", "About", "Overview"]) {
     await open(page);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     for (const box of [...document.querySelectorAll<HTMLInputElement>("main input[type=checkbox]:not(:disabled)")]) {
@@ -211,4 +211,47 @@ test("a running phone test can be stopped from the overview", async () => {
   await screen.findByText(/A phone test is running/);
   await press("Click here to stop it");
   expect(sentCmd("stop_phone_test")).toHaveLength(1);
+});
+
+test("phone incidents have a section of their own", async () => {
+  await signIn();
+  await open("Incidents");
+  expect(screen.queryByText(/Volume button pressed/)).toBeNull();
+  await open("Phone incidents");
+  screen.getByRole("heading", { name: "Phone incidents" });
+  await screen.findByText(/Intruder alert: Volume button pressed, battery 71%/);
+  expect(document.querySelectorAll("li.pick")).toHaveLength(1);
+  await press(/^1?\.? ?.*Volume button pressed.*Test phone/);
+  screen.getByText("2 of 3 files");
+  screen.getByText("Phone alarm");
+  expect(screen.queryByText("Input device")).toBeNull();
+});
+
+test("a phone's protection is shown and followed live", async () => {
+  await signIn();
+  await screen.findByText(/Test phone: Intruder alert: Volume button pressed/);
+  const device = data.devices.devices[0];
+  data.devices = { ...data.devices, devices: [{ ...device, guard: { ...device.guard, state: "on", trigger: "" } }] };
+  await waitFor(() => expect(screen.queryByText(/Intruder alert/)).toBeNull(), { timeout: 3000 });
+  await open("Devices");
+  await screen.findByText("Phone protection: Protected");
+  for (const [guard, text] of [
+    [{ state: "starting", starts_in_ms: 4200 }, "Phone protection: Protection starting in 5 s"],
+    [{ state: "off" }, "Phone protection: Not protected"],
+    [{ state: "private", battery: null }, "Phone protection: Protection not shared"],
+    [{ state: "on", lost: true }, "Phone protection: Lost contact while protected"],
+  ] as const) {
+    data.devices = { ...data.devices, devices: [{ ...device, guard: { ...device.guard, ...guard } }] };
+    await screen.findByText(text, {}, { timeout: 3000 });
+  }
+  data.devices = { ...data.devices, devices: [{ ...device, guard: null }] };
+  await waitFor(() => expect(screen.queryByText(/Phone protection:/)).toBeNull(), { timeout: 3000 });
+}, 30_000);
+
+test("messages about phones can be turned off", async () => {
+  await signIn();
+  await open("Protection");
+  await act(async () => { fireEvent.click(screen.getByRole("switch", { name: /Tell me about my phones/ })); });
+  await waitFor(() => expect(sentCmd("set_config")).toHaveLength(1));
+  expect((sentCmd("set_config")[0].config as Reply).phone_watch).toBe(false);
 });

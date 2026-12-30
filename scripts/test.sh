@@ -53,6 +53,7 @@ if python3 -c 'import cryptography, PIL' 2>/dev/null; then
     step "Every arming route against every setting"; python3 tests/matrix.py
     if has javac && [ -f /usr/share/java/json-android.jar ]; then
         step "Phone app protocol"; python3 tests/android_protocol.py
+        step "Phone protecting itself"; python3 tests/phone_guard.py
     else
         skip "phone protocol test (default-jdk-headless libandroid-json-org-java)"
     fi

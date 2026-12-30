@@ -9,6 +9,8 @@ pub use crate::platform::files::{free_bytes, stamp};
 pub const APP_FOLDER: &str = "NosySnooper";
 pub const PHOTOS: &str = "Photos";
 pub const VIDEOS: &str = "Videos";
+/// Copies of what paired phones recorded about themselves.
+pub const PHONES: &str = "Phones";
 /// The owner's own alarm sounds. The built-in ones are generated, never stored here.
 pub const SOUNDS: &str = "Custom Alarms";
 pub const SOUND_TYPES: [&str; 4] = ["mp3", "wav", "ogg", "flac"];
@@ -18,6 +20,7 @@ pub const SOUND_MAX_BYTES: u64 = 20 * 1024 * 1024;
 pub enum Kind {
     Photo,
     Video,
+    Phone,
 }
 
 impl Kind {
@@ -25,6 +28,7 @@ impl Kind {
         match self {
             Kind::Photo => PHOTOS,
             Kind::Video => VIDEOS,
+            Kind::Phone => PHONES,
         }
     }
 }
@@ -36,7 +40,7 @@ pub fn root() -> PathBuf {
 /// Creates the folder and its subfolders, and checks they can be written to.
 pub fn prepare() -> Result<PathBuf, String> {
     let root = root();
-    for sub in [PHOTOS, VIDEOS, SOUNDS] {
+    for sub in [PHOTOS, VIDEOS, PHONES, SOUNDS] {
         let dir = root.join(sub);
         files::create_private_dirs(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
         let test = dir.join(".write-test");
@@ -89,13 +93,13 @@ fn size_of(dir: &Path) -> u64 {
 
 /// What photos and videos take up.
 pub fn used_bytes() -> u64 {
-    size_of(&root().join(PHOTOS)) + size_of(&root().join(VIDEOS))
+    [PHOTOS, VIDEOS, PHONES].iter().map(|f| size_of(&root().join(f))).sum()
 }
 
 /// Removes an incident's own folder once nothing is left in it.
 pub fn tidy(folder: &str) {
     let dir = Path::new(folder);
-    if dir.parent().is_some_and(|p| p == root().join(PHOTOS) || p == root().join(VIDEOS)) {
+    if dir.parent().is_some_and(|p| [PHOTOS, VIDEOS, PHONES].iter().any(|f| p == root().join(f))) {
         // Fails, as it should, if anything is still inside.
         let _ = std::fs::remove_dir(dir);
     }

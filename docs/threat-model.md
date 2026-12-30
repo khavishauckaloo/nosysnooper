@@ -21,13 +21,16 @@ tool.
 | Covering the camera first | Optional camera view alert | A partly covered or turned camera may pass. Detection of input still works |
 | Closing the lid or unplugging to carry it off | Both raise an incident; the computer stays awake with the lid closed | Holding the power button still turns it off |
 | Switching off the network to silence alerts | Optional connection alert; the computer responds by itself | The phone hears only when the connection returns |
+| Taking a protected phone | Alarm, front camera, copies on the computer; the computer reports lost contact | A long press on the power button switches it off. The app cannot be sure of seeing every button on every phone |
+| Turning phone protection off | Phone PIN (PBKDF2), five tries. Fingerprint only if turned on, and it switches itself off when one is added to the phone | Someone who can unlock the phone can force stop or uninstall the app. The computer then reports lost contact |
+| A paired phone sending harmful data | It can add only pictures, MP4 video and short text to its own incidents, within the storage limit | Files a phone sends are opened by your own viewer |
 | Privilege escalation | Input service is unprivileged, sandboxed, accepts no input from clients | Kernel or systemd bugs |
 | Network exposure | One port, authenticated routes, size and connection limits; can be turned off | Connection flooding from your own network |
 
 While armed the tray icon is hidden, so that an intruder
 does not see that the computer is watched. Arming shows only a brief
 "Done". The app and service keep their own names, and the camera light works as usual. Tell people who share the computer, and check local rules
-about photographing and filming them.
+about photographing and filming them. The same goes for the phone's front camera.
 
 On Windows, anyone at an unlocked computer can also end the service in Task
 Manager or remove NosySnooper from Windows Settings without the PIN. There is no

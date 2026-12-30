@@ -65,8 +65,13 @@ final class Protocol {
     }
 
     /** HTTPS to the computer, trusting exactly the certificate seen at pairing. */
-    static byte[] lan(String host, int port, final String fingerprint, String token, String method, String path,
+    static byte[] lan(String host, int port, String fingerprint, String token, String method, String path,
                       JSONObject body, int readTimeoutMs) throws Exception {
+        return lanBytes(host, port, fingerprint, token, method, path, body == null ? null : body.toString().getBytes("UTF-8"), readTimeoutMs);
+    }
+
+    static byte[] lanBytes(String host, int port, final String fingerprint, String token, String method, String path,
+                           byte[] body, int readTimeoutMs) throws Exception {
         TrustManager pin = new X509TrustManager() {
             public void checkClientTrusted(X509Certificate[] c, String a) throws CertificateException {
                 throw new CertificateException("not used");
@@ -93,16 +98,16 @@ final class Protocol {
                 return true;
             }
         });
-        return send(c, token, method, body == null ? null : body.toString(), readTimeoutMs, null);
+        return send(c, token, method, body, readTimeoutMs, null);
     }
 
     static byte[] relay(String url, String secret, String token, String method, String path, String body) throws Exception {
         if (!url.startsWith("https://") && !url.startsWith("http://127.0.0.1")) throw new IOException("Relay must use https");
         HttpURLConnection c = (HttpURLConnection) new URL(url.replaceAll("/+$", "") + path).openConnection();
-        return send(c, token, method, body, 20000, secret);
+        return send(c, token, method, body == null ? null : body.getBytes("UTF-8"), 20000, secret);
     }
 
-    private static byte[] send(HttpURLConnection c, String token, String method, String body, int readTimeoutMs,
+    private static byte[] send(HttpURLConnection c, String token, String method, byte[] body, int readTimeoutMs,
                                String secret) throws IOException {
         c.setRequestMethod(method);
         c.setInstanceFollowRedirects(false);
@@ -114,7 +119,7 @@ final class Protocol {
             if (body != null) {
                 c.setDoOutput(true);
                 OutputStream o = c.getOutputStream();
-                o.write(body.getBytes("UTF-8"));
+                o.write(body);
                 o.close();
             }
             int status = c.getResponseCode();
@@ -250,6 +255,20 @@ final class Protocol {
             double tone = Math.max(-1, Math.min(1, Math.sin(phase) * 3));
             double fade = Math.max(0, Math.min(1, Math.min(into * 40, (0.8 - into) * 40)));
             out.putShort((short) (tone * fade * 30000));
+        }
+        return out.array();
+    }
+
+    /** A rising and falling siren, for a phone with no alarm tone that plays. */
+    static byte[] sirenWav() {
+        int rate = 22050, n = rate * 2;
+        java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1);
+        out.putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
+        double phase = 0;
+        for (int i = 0; i < n; i++) {
+            phase += 2 * Math.PI * (1000 + 450 * Math.sin(2 * Math.PI * i / rate)) / rate;
+            out.putShort((short) (Math.max(-1, Math.min(1, Math.sin(phase) * 3)) * 30000));
         }
         return out.array();
     }

@@ -19,7 +19,7 @@ export interface Config {
   count_wake_input: boolean; auto_lock: boolean; lock_after_grace: boolean; lid_alert: boolean; lid_awake_mins: number; power_alert: boolean; usb_alert: boolean; usb_trigger: PortTrigger; display_alert: boolean; display_trigger: PortTrigger; headphone_alert: boolean; headphone_trigger: PortTrigger; cable_alert: boolean; cable_trigger: PortTrigger; sdcard_alert: boolean; sdcard_trigger: PortTrigger; typec_alert: boolean; typec_trigger: PortTrigger; network_alert: boolean; lock_after_detect: boolean; lock_delay_secs: number; arm_on_lock: boolean; arm_on_idle_lock: boolean; battery_alert: boolean; keep_unmuted: boolean; photo_enabled: boolean; capture_mode: "photo" | "video"; photo_interval_secs: number; photo_count: number; live_media: boolean; storage_limit_mb: number;
   camera_path: string | null;
   quality: "low" | "medium" | "high"; retention_days: number; pc_alarm: boolean; phone_alarm: boolean;
-  remote_notify: boolean; sound: "siren" | "beep" | "chime"; custom_sound: string; volume: number; alarm_start_delay_secs: number;
+  remote_notify: boolean; phone_watch: boolean; sound: "siren" | "beep" | "chime"; custom_sound: string; volume: number; alarm_start_delay_secs: number;
   start_on_login: boolean;
   lan_enabled: boolean; open_shortcut: string; arm_shortcut: string; arm_notice: boolean; block_alert: boolean; lan_port: number; relay_url: string | null; relay_secret: string | null;
 }
@@ -35,9 +35,16 @@ export interface Incident {
   alarm: "disabled" | "pending" | "sounded" | "cancelled" | "failed";
   phone_alarm: boolean; repeats: number; notes: string; acknowledged: boolean; deliveries: Delivery[];
   folder: string; done_files: number; media_secs: number; alarm_at_ms: number; disarmed_at_ms: number; problems: string[];
+  /** The phone it happened to, or empty for this computer. */
+  phone: string; expected_files: number;
 }
 
-export interface Device { id: string; name: string; added_ms: number; last_seen_ms: number; notify: boolean; ip: string; mac: string }
+export interface Device { id: string; name: string; added_ms: number; last_seen_ms: number; notify: boolean; ip: string; mac: string; guard?: Guard | null }
+/** A phone's own protection, as it last said. */
+export interface Guard {
+  state: "off" | "starting" | "on" | "alarm" | "private"; since_ms: number; starts_in_ms: number; battery: number | null; charging: boolean;
+  trigger: string; rows: [string, string][]; heard_ms: number; lost: boolean;
+}
 export interface Devices { devices: Device[]; port: number | null; error: string | null }
 
 interface Reply { ok: boolean; data?: unknown; error?: string; code?: string }

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const MAX_CONNECTIONS: usize = 16;
-/// Phones only ever send small JSON.
-const MAX_REQUEST_BODY: usize = 16 * 1024;
+/// A piece of a phone's picture or video, or a small JSON message.
+const MAX_REQUEST_BODY: usize = 300 * 1024;
 
 pub type Handler = Arc<dyn Fn(Request) -> Response + Send + Sync>;
 

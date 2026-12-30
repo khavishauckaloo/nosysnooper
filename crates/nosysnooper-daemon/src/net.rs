@@ -1,7 +1,7 @@
 //! What a paired phone can do. This is the complete list: pair, read incidents
 //! and settings shown on the overview, acknowledge incidents, copy saved
-//! pictures and video when the owner has turned that on, and turn protection on
-//! or off with the PIN. There is no other remote command.
+//! pictures and video when the owner has turned that on, turn protection on or
+//! off with the PIN, and report on itself. There is no other remote command.
 
 use nosysnooper_core::{Port, PortTrigger};
 use crate::platform::watch;
@@ -258,7 +258,7 @@ impl Net {
             p.pending = None;
             return Ok(json!({ "name": null, "replaced": false }));
         }
-        let g = self.engine.lock();
+        let mut g = self.engine.lock();
         let devices = g.store.devices().map_err(|e| e.to_string())?;
         // The same phone pairing again takes the place of its old entry.
         let old = same_phone(&devices, pending).cloned();
@@ -286,6 +286,7 @@ impl Net {
         };
         if let Some(old) = &old {
             g.store.remove_device(&old.id).map_err(|e| e.to_string())?;
+            crate::phones::forget(&mut g, &old.id);
         }
         g.store.add_device(&device, &secrets).map_err(|e| e.to_string())?;
         let relay = g.cfg.relay_url.as_ref().map(|url| {
@@ -308,7 +309,11 @@ impl Net {
                 let Some(device) = id else { return Response::error(401, "not paired") };
                 let (ip, mac) = address(&r);
                 let app = app_id(r.param("app"));
-                let _ = self.engine.lock().store.touch_device(&device, &ip, &mac, &app);
+                {
+                    let mut g = self.engine.lock();
+                    let _ = g.store.touch_device(&device, &ip, &mac, &app);
+                    g.phones.heard(&device);
+                }
                 self.authorised(&r, &device)
             }
         }
@@ -410,6 +415,23 @@ impl Net {
                     Err(e) => Response::error(500, &e.to_string()),
                 }
             }
+            ("POST", "/v1/phone") => {
+                let body: Value = serde_json::from_slice(&r.body).unwrap_or_default();
+                match self.engine.phone_report(device, &body, false) {
+                    Ok(v) => Response::json(200, v),
+                    Err(e) => Response::error(400, &e),
+                }
+            }
+            ("POST", "/v1/phone/file") => {
+                let number = |k: &str| r.param(k).and_then(|v| v.parse::<u64>().ok());
+                let (Some(id), Some(name), Some(size), Some(offset)) = (r.param("incident"), r.param("name"), number("size"), number("offset")) else {
+                    return Response::error(400, "incident, name, size and offset are required");
+                };
+                match self.engine.phone_file(device, id, name, size, offset, &r.body) {
+                    Ok(v) => Response::json(200, v),
+                    Err((status, e)) => Response::error(status, &e),
+                }
+            }
             ("GET", "/v1/file") => self.file_piece(r, device),
             ("GET", "/v1/sound") => self.sound_piece(r),
             ("POST", "/v1/protect") => {
@@ -442,7 +464,7 @@ impl Net {
     }
 
     fn shared(i: &Incident, since: i64) -> bool {
-        i.kind == IncidentKind::Interaction && i.at_ms >= since && i.done_files > 0
+        i.phone.is_empty() && i.kind == IncidentKind::Interaction && i.at_ms >= since && i.done_files > 0
     }
 
     /// The latest incidents' complete files, by name.
@@ -450,9 +472,11 @@ impl Net {
         let Some(since) = Self::media_since(g, device) else { return Vec::new() };
         let name = |p: &str| std::path::Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
         g.store
-            .incidents(10)
+            .incidents(200)
             .unwrap_or_default()
             .into_iter()
+            .filter(|i| i.phone.is_empty())
+            .take(10)
             .filter(|i| Self::shared(i, since))
             .map(|i| {
                 json!({ "id": i.id, "at_ms": i.at_ms, "media": i.media, "folder": name(&i.folder), "secs": i.media_secs,
@@ -692,6 +716,13 @@ impl Net {
                             if let Some(id) = c["incident_id"].as_str() {
                                 let _ = self.engine.lock().store.ack(&device, id);
                             }
+                        }
+                        Some("phone") => {
+                            // The relay keeps old messages for a day. Only a new one says the phone is there.
+                            if (now_ms() - c["sent_ms"].as_i64().unwrap_or(0)).abs() < 180_000 {
+                                self.engine.lock().phones.heard(&device);
+                            }
+                            let _ = self.engine.phone_report(&device, &c, true);
                         }
                         Some("protect") => self.relay_protect(&c, &device),
                         Some("stop_test") => {

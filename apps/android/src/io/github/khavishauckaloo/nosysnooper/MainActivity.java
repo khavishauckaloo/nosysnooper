@@ -1,6 +1,5 @@
 package io.github.khavishauckaloo.nosysnooper;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.content.DialogInterface;
@@ -43,28 +42,29 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Screen {
     private static final int AUTH_STOP = 1, AUTH_UNPAIR = 2, AUTH_OPEN = 3, AUTH_LOCK_OFF = 4;
-    private static final String[] SECTIONS = {"Home", "Incidents", "Settings", "Help", "About"};
+    private static final String[] SECTIONS = {"Home", "Computer incidents", "Phone incidents", "Phone protection", "Settings", "Help", "About"};
     /** On tablets and in landscape the content stays a readable width. */
     private static final int WIDEST = 620;
     private final Handler handler = new Handler();
-    private LinearLayout root, page, drawer;
-    private ScrollView scroll;
+    private final GuardPages guard = new GuardPages(this);
+    private LinearLayout page, drawer;
+    ScrollView scroll;
     private View scrim;
     private TextView heading;
     private Button menuButton;
     private boolean menuOpen;
     private String section = "Home";
     private String pairing = null;
-    private String shown = "";
+    String shown = "";
     /** The incident being looked at, or null. */
-    private String viewing;
-    private int at, listAt;
+    String viewing;
+    int at, listAt;
     private String filter = "All";
     /** What is happening with an arm or disarm request. */
     private String asking;
-    private volatile boolean playing;
+    volatile boolean playing;
     private static final int ASK_CAMERA = 7;
     /** Set while the camera view is open. */
     private Scanner scanner;
@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        GuardService.resume(this);
         if (Store.prefs(this).contains("pairing")) NosySnooperService.start(this, null);
         secure();
         if (askedBattery) {
@@ -259,6 +260,8 @@ public class MainActivity extends Activity {
                                     .put("name", q.containsKey("n") ? q.get("n") : "Computer")
                                     .put("token", r.getString("token")).put("relay", r.opt("relay"));
                             Store.savePairing(MainActivity.this, saved);
+                            GuardService.records(MainActivity.this).newComputer();
+                            GuardService.touch();
                             progress(null);
                             NosySnooperService.start(MainActivity.this, null);
                             message("Paired", r.optBoolean("replaced")
@@ -274,24 +277,6 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
-    }
-
-    private void message(final String title, final String text) {
-        runOnUiThread(new Runnable() {
-            public void run() {
-                if (!isFinishing()) {
-                    new AlertDialog.Builder(MainActivity.this).setTitle(title).setMessage(text).setPositiveButton("OK", null).show();
-                }
-            }
-        });
-    }
-
-    private void toast(final String text) {
-        runOnUiThread(new Runnable() {
-            public void run() {
-                Toast.makeText(MainActivity.this, text, Toast.LENGTH_LONG).show();
-            }
-        });
     }
 
     // ---- the frame: top bar, page and sidebar ----
@@ -393,7 +378,7 @@ public class MainActivity extends Activity {
         items.setOrientation(LinearLayout.VERTICAL);
         list.addView(items);
         for (final String s : SECTIONS) {
-            int unseen = "Incidents".equals(s) ? Store.prefs(this).getInt("unseen", 0) : 0;
+            int unseen = "Computer incidents".equals(s) ? Store.prefs(this).getInt("unseen", 0) : "Phone incidents".equals(s) ? guard.unseen() : 0;
             Button b = button(items, unseen > 0 ? s + "  (" + unseen + " new)" : s, false, new Runnable() {
                 public void run() {
                     go(s);
@@ -452,7 +437,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void go(String s) {
+    void go(String s) {
         section = s;
         viewing = null;
         playing = false;
@@ -461,7 +446,7 @@ public class MainActivity extends Activity {
         toTop();
     }
 
-    private void toTop() {
+    void toTop() {
         scroll.scrollTo(0, 0);
     }
 
@@ -503,123 +488,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---- views ----
-
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    private int color(int res) {
-        return getResources().getColor(res);
-    }
-
-    private GradientDrawable shape(int fill, int stroke, int radius) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color(fill));
-        g.setStroke(dp(1), color(stroke));
-        g.setCornerRadius(dp(radius));
-        return g;
-    }
-
-    private TextView text(LinearLayout parent, String s, int sp, int colorRes, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color(colorRes));
-        t.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
-        t.setPadding(0, dp(3), 0, dp(3));
-        parent.addView(t);
-        return t;
-    }
-
-    private Button plain(String label, int sp) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextSize(sp);
-        b.setTextColor(color(R.color.fg));
-        b.setBackground(shape(R.color.card, R.color.line, 10));
-        b.setStateListAnimator(null);
-        b.setPadding(0, 0, 0, 0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        return b;
-    }
-
-    private Button button(LinearLayout parent, String label, boolean primary, final Runnable action) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        b.setTextColor(color(primary ? R.color.on : R.color.fg));
-        b.setBackground(shape(primary ? R.color.ac : R.color.card, primary ? R.color.ac : R.color.line, 24));
-        b.setStateListAnimator(null);
-        // Grows with its words, for narrow screens and large text.
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(10), dp(16), dp(10));
-        b.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                action.run();
-            }
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
-        parent.addView(b, lp);
-        return b;
-    }
-
-    private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(shape(R.color.card, R.color.line, 10));
-        c.setPadding(dp(16), dp(14), dp(16), dp(14));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(14);
-        root.addView(c, lp);
-        return c;
-    }
-
-    private LinearLayout row(LinearLayout parent) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        parent.addView(r, new LinearLayout.LayoutParams(-1, -2));
-        return r;
-    }
-
-    private void chip(LinearLayout row, String label, boolean on, Runnable action) {
-        Button b = button(row, label, on, action);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.topMargin = dp(8);
-        lp.rightMargin = dp(6);
-        b.setPadding(dp(4), dp(8), dp(4), dp(8));
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setLayoutParams(lp);
-    }
-
-    private void picture(LinearLayout parent, Bitmap bitmap, String description) {
-        if (bitmap == null) return;
-        ImageView img = new ImageView(this);
-        img.setImageBitmap(bitmap);
-        img.setAdjustViewBounds(true);
-        img.setMaxHeight(getResources().getDisplayMetrics().heightPixels / 2);
-        img.setContentDescription(description);
-        parent.addView(img, new LinearLayout.LayoutParams(-1, -2));
-    }
-
-    private static BitmapFactory.Options sample(int by) {
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = by;
-        return o;
-    }
-
-    private static String time(long ms) {
-        return DateFormat.getDateTimeInstance().format(new Date(ms));
-    }
-
     // ---- sections ----
 
-    private void render() {
+    void render() {
         // A video redraws itself; rebuilding the screen would stop it.
         if (playing || scanner != null) return;
         JSONObject p = Store.pairing(this);
@@ -635,21 +506,28 @@ public class MainActivity extends Activity {
                 + NosySnooperService.ringing + NosySnooperService.testing + incidents.toString().hashCode() + restricted + muted + asking
                 + section + viewing + at + filter + locked + Store.prefs(this).getInt("unseen", 0)
                 + Store.own(this).getBoolean("app_lock", false) + Store.sound(this).exists() + Store.own(this).getBoolean("active_sound", true)
-                + Store.prefs(this).getString("response", "") + Store.media(this).toString() + copies() + scanNote;
+                + Store.prefs(this).getString("response", "") + Store.media(this).toString() + copies() + scanNote + guard.key();
         if (key.equals(shown)) return;
         shown = key;
         root.removeAllViews();
         menuButton.setVisibility(locked ? View.INVISIBLE : View.VISIBLE);
         heading.setText(locked ? "NosySnooper" : viewing != null ? "Incident" : section);
+        guard.banner();
         if (NosySnooperService.ringing) alarmBanner();
         if (locked) {
             lockScreen();
             return;
         }
-        if (viewing != null) {
+        if (viewing != null && "Phone incidents".equals(section)) {
+            guard.detail(viewing);
+        } else if (viewing != null) {
             detail();
-        } else if ("Incidents".equals(section)) {
+        } else if ("Computer incidents".equals(section)) {
             incidents(incidents);
+        } else if ("Phone incidents".equals(section)) {
+            guard.incidents();
+        } else if ("Phone protection".equals(section)) {
+            guard.protection();
         } else if ("Settings".equals(section)) {
             settings(restricted, muted);
         } else if ("Help".equals(section)) {
@@ -688,22 +566,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void logo() {
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.icon);
-        icon.setContentDescription("NosySnooper icon");
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(84), dp(84));
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.topMargin = dp(12);
-        root.addView(icon, lp);
-    }
-
-    private void centred(String s, int sp, int colorRes, boolean bold) {
-        TextView t = text(root, s, sp, colorRes, bold);
-        t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-    }
-
     private void home(JSONObject p, JSONArray incidents, boolean restricted, boolean muted) {
         logo();
         centred("NosySnooper", 28, R.color.fg, true);
@@ -712,8 +574,10 @@ public class MainActivity extends Activity {
             text(card(), pairing, 18, R.color.fg, false);
             return;
         }
+        guard.home();
         if (p == null) {
             pairScreen();
+            warnings(restricted, muted);
             return;
         }
         LinearLayout c = card();
@@ -740,15 +604,15 @@ public class MainActivity extends Activity {
         LinearLayout news = card();
         JSONObject last = incidents.optJSONObject(0);
         if (last == null) {
-            text(news, "No incidents received.", 14, R.color.mut, false);
+            text(news, "No incidents received from your computer.", 14, R.color.mut, false);
         } else {
             int unseen = Store.prefs(this).getInt("unseen", 0);
-            text(news, unseen > 1 ? unseen + " new incidents" : unseen == 1 ? "New incident" : "Latest incident", 16,
+            text(news, unseen > 1 ? unseen + " new computer incidents" : unseen == 1 ? "New computer incident" : "Latest computer incident", 16,
                     unseen > 0 ? R.color.warn : R.color.fg, true);
             text(news, Store.label(last.optString("trigger")) + " at " + time(last.optLong("at_ms")) + ".", 14, R.color.fg, false);
-            button(news, "View in Incidents", false, new Runnable() {
+            button(news, "View computer incidents", false, new Runnable() {
                 public void run() {
-                    go("Incidents");
+                    go("Computer incidents");
                 }
             });
         }
@@ -779,8 +643,9 @@ public class MainActivity extends Activity {
     }
 
     private void pairScreen() {
-        centred("Not paired", 16, R.color.mut, false);
         LinearLayout c = card();
+        text(c, "My computer", 12, R.color.mut, false);
+        text(c, "Not paired", 20, R.color.fg, true);
         text(c, "On your computer open NosySnooper, choose Devices, then Pair a phone. Tap Scan code and point this phone at the code.", 14, R.color.fg, false);
         final EditText link = new EditText(this);
         link.setHint("or paste the nosysnooper:// link");
@@ -908,7 +773,7 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private void back() {
+    void back() {
         playing = false;
         viewing = null;
         render();
@@ -1016,7 +881,7 @@ public class MainActivity extends Activity {
         text(cue, "A short alarm on this phone when your computer's protection becomes active. It does not change the computer's sound.", 13, R.color.mut, false);
 
         LinearLayout alarm = card();
-        text(alarm, "Alarm on this phone", 16, R.color.fg, true);
+        text(alarm, "Alarm for your computer", 16, R.color.fg, true);
         text(alarm, Store.sound(this).exists() ? "Uses the same sound as your computer."
                 : "Uses this phone's alarm tone until the computer's sound is copied over your local network.", 13, R.color.mut, false);
         text(alarm, "It always rings at full alarm volume, and your volume is put back afterwards. Whether it rings is chosen on the computer, under Protection.", 13, R.color.mut, false);
@@ -1061,12 +926,17 @@ public class MainActivity extends Activity {
     }
 
     private void help() {
-        topic("Pair this phone", "1. On the computer, open Devices and press Pair a phone.\n2. Here, tap Scan code.\n3. Check that both show the same six digits.\n4. Approve on the computer.");
-        topic("Arm and disarm", "Use the button under My computer on Home. Enter the PIN you set on the computer. The line under the title shows whether protection is on, and counts down during the grace period.");
+        topic("Pair with a computer", "1. On the computer, open Devices and press Pair a phone.\n2. Here, tap Scan code.\n3. Check that both show the same six digits.\n4. Approve on the computer.");
+        topic("Arm and disarm your computer", "Use the button under My computer on Home. Enter the PIN you set on the computer. The line under the title shows whether protection is on, and counts down during the grace period.");
         topic("Sounds", "Sound when protection starts (in Settings) is a short alarm on this phone only.\nThe intrusion alarm follows the computer: Protection, Alarm on paired phones. Turning it off there also stops a ringing phone.");
-        topic("What raises an alert", "Keyboard, mouse and touch. Lid, charger, ports and cables, network. A covered camera. Each can be chosen on the computer. An alert is also sent if protection is stopped on the computer while armed.");
+        topic("Protect this phone", "Press Protect this phone on Home and put it down. If it is moved, unplugged, unlocked or its buttons are pressed, the alarm sounds until you turn it off, and the front camera takes pictures. It works without a computer. Choose what sets it off under Phone protection.");
+        topic("Phone PIN", "Separate from the PIN on your computer. The recovery code shown when you create it is the only way back in if you forget it. Under Phone protection you can also turn protection off with a fingerprint (Android 9 or newer).");
+        topic("Phone incidents", "What happened to this phone, with its pictures and video. A paired computer keeps a copy on the same network, and is told through the relay elsewhere.");
+        topic("What phone protection cannot do", "It cannot stop a long press on the power button from switching the phone off. After a restart it stays off until you turn it on. Android shows a notice while the phone is protected and a sign while the camera is used.");
+        topic("Phone protection stops by itself", "Allow background use for NosySnooper in Android's battery settings. Some phone makers have a separate list of apps that may keep running.");
+        topic("What raises an alert on your computer", "Keyboard, mouse and touch. Lid, charger, ports and cables, network. A covered camera. Each can be chosen on the computer. An alert is also sent if protection is stopped on the computer while armed.");
         topic("Pictures and video", "They arrive when Send media live to phones is on and both are on the same network. This app only shows them. Delete them on the computer.");
-        topic("Silence the alarm", "Press the button on the alarm and unlock your phone. Disarming on the computer also stops it. Do Not Disturb set to total silence blocks all alarms.");
+        topic("Silence the alarm", "For your computer's alarm, press the button on the alarm and unlock your phone. Disarming on the computer also stops it. Do Not Disturb set to total silence blocks all alarms.");
         topic("Lost contact", "If an armed computer cannot be heard for two minutes, this phone says so. It may have lost the network, slept or been switched off.");
         topic("Keep alerts coming", "Allow notifications and background delivery for NosySnooper in Settings.");
         topic("Not connecting", "Check that both are on the same network and NosySnooper is running on the computer. If the computer's address changed, unpair and pair again.");
@@ -1089,13 +959,13 @@ public class MainActivity extends Activity {
 
     // ---- looking at pictures and video ----
 
-    private void step(int by, int count) {
+    void step(int by, int count) {
         playing = false;
         at = Math.max(0, Math.min(count - 1, at + by));
         render();
     }
 
-    private void swipe(View view, final int count) {
+    void swipe(View view, final int count) {
         final float[] from = new float[1];
         view.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
@@ -1167,6 +1037,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (guard.permission(code, results)) return;
         if (code != ASK_CAMERA || results.length == 0) return;
         if (results[0] == PackageManager.PERMISSION_GRANTED) {
             startScan();
@@ -1388,6 +1259,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         shown = "";
+        if (guard.result(request)) return;
         if (result == RESULT_OK) {
             authorised(request);
         } else if (request == AUTH_LOCK_OFF) {
@@ -1402,9 +1274,13 @@ public class MainActivity extends Activity {
     }
 
     private void confirmUnpair() {
+        if (!GuardService.guard(this).isOff()) {
+            message("Still protected", "Turn phone protection off before unpairing.");
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("Unpair this phone?")
-                .setMessage("It stops receiving alerts, and the incidents and pictures on this phone are deleted. Those on the computer are kept.")
+                .setMessage("It stops receiving alerts, and the computer incidents and pictures on this phone are deleted. Those on the computer, and this phone's own incidents, are kept.")
                 .setPositiveButton("Unpair", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         authenticate(AUTH_UNPAIR);

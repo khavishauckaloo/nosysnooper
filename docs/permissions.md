@@ -17,9 +17,20 @@ socket, and would learn *when* you type but not *what*.
 `nosysnooper-reset-pin` has a polkit policy, so `pkexec` shows a normal
 authentication dialog.
 
-Android: internet, notifications, a foreground service, start at boot, and an
-optional exemption from battery optimisation. The camera is used only while
-scanning the pairing code. No location access.
+## Android
+
+| Permission | When it is used |
+|---|---|
+| Internet, network state | Talking to the paired computer; noticing lost Wi-Fi |
+| Notifications, foreground service, start at boot | Alerts, and the notice shown while protecting |
+| Camera | Scanning the pairing code; the front camera after something happens to a protected phone |
+| Full screen notice | Puts the PIN screen in front when the phone's own alarm sounds |
+| Nearby devices | Only if **Bluetooth lost** is turned on |
+| Device administrator | Only if **Wrong screen lock attempts** is turned on. It only reports wrong tries; it cannot lock or wipe |
+| Fingerprint | Only if **Turn off with fingerprint** is on. Android says yes or no; the app never sees the fingerprint |
+| Battery optimisation exemption | Optional |
+
+No location, microphone, contacts or messages.
 
 ## Windows
 

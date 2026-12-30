@@ -13,7 +13,7 @@ flowchart TD
     D --> Cam[Camera]
     D --> A[Alarm]
     D --> DB[(SQLite, encrypted evidence)]
-    D --> F[NosySnooper/Photos and Videos]
+    D --> F[NosySnooper/Photos, Videos and Phones]
     D <-->|TLS, pinned certificate| P[Android app]
     D <-->|sealed messages| R[nosysnooper-relay] <--> P
 ```
@@ -29,7 +29,7 @@ flowchart TD
 | `crates/nosysnooper-storage` | SQLite, encrypted evidence, delivery queue |
 | `crates/nosysnooper-security` | PIN hashing, encryption, tokens |
 | `crates/nosysnooper-notifications` | TLS identity, network server, relay client |
-| `crates/nosysnooper-daemon` | `nosysnooperd`: engine, save folder, intruder tests (`drill.rs`) |
+| `crates/nosysnooper-daemon` | `nosysnooperd`: engine, save folder, intruder tests (`drill.rs`), what phones report (`phones.rs`) |
 | `crates/nosysnooper-cli` | The `nosysnooper` command |
 | `crates/nosysnooper-relay` | Optional store-and-forward server |
 | `apps/desktop` | Tauri window, tray icon, in-app manual |
@@ -175,6 +175,48 @@ memory, so the saved ones are never changed. Its incidents are flagged, hidden
 from the window and command line, and deleted when it ends. While a simulated
 test runs, real input is not counted.
 
+## A phone protecting itself
+
+The phone app can also protect the phone it runs on. It decides everything by
+itself and works without a computer.
+
+| Class in `apps/android` | Job |
+|---|---|
+| `Rules` | The choices, and what each trigger is called |
+| `Guard` | States: off, starting, on, alarm. One incident for each session |
+| `Senses` | Separates movement from vibration, and a person from a call or a notice |
+| `Records` | Incidents and files in the app's private storage |
+| `Pin` | Phone PIN and recovery code (PBKDF2), five tries |
+| `Finger` | Turning protection off with a fingerprint, through a key Android destroys when a fingerprint is added |
+| `Uploader` | Copies incidents and files to the computer, and carries on after a break |
+| `GuardService` | Sensors, receivers, alarm and notice. A foreground service while protection is on |
+| `FrontCamera` | Photos or 30 second video parts, with the screen on or off |
+| `GuardActivity` | Countdown, "Protected", alarm and PIN, over the lock screen too |
+
+`Rules`, `Guard`, `Senses`, `Records`, `Pin` and `Uploader` have no Android calls,
+so they are tested on an ordinary Java runtime.
+
+| Signal | Where it comes from | Not counted |
+|---|---|---|
+| Volume button | A media session that receives the keys, and volume changes | The app's own alarm, plugging and unplugging |
+| Power button, screen on | Screen-on broadcast | Calls, and the app's own notices for 5 s |
+| Movement | Accelerometer, smoothed | The first 1.5 s, vibration, slow drift |
+| Out of a pocket | Proximity sensor | A phone that was not covered at the start |
+| Wrong unlock | Device administrator with the "watch login" policy only | |
+| SIM card | SIM state, for 3 s | Flight mode |
+| Wi-Fi | Network callback, for 10 s | |
+
+If Android ends the app, the same session goes on when it returns and the gap is
+recorded. After the phone itself restarts, protection is off and that is
+recorded. The build SDK does not know `foregroundServiceType`, so `manifest.py`
+sets it in the compiled manifest. `stubs` holds the shape of the fingerprint
+prompt for the compiler; it is not in the app.
+
+The computer keeps phone incidents apart from its own by the `phone` field. A
+phone can add only to its own incidents. It cannot change protection, settings
+or incidents of the computer or of another phone. A protected phone not heard
+from for three minutes is reported once.
+
 ## Phone protocol
 
 The QR code holds the addresses, port, certificate fingerprint and a one-time
@@ -190,6 +232,8 @@ code.
 | `GET /v1/file?id=&index=&offset=` | A piece of a saved picture or video, only while sending media is on |
 | `GET /v1/sound?id=&offset=` | A piece of the chosen alarm sound |
 | `POST /v1/protect` | Arm or disarm. The PIN is required and checked like any other |
+| `POST /v1/phone` | The phone's own protection, or one of its incidents |
+| `POST /v1/phone/file?incident=&name=&size=&offset=` | A piece of a picture or video from the phone. The reply says how much is here |
 | `POST /v1/stop_test` | Stop the test named by `id`. No PIN: it only silences a test |
 
 The event reply also carries whether the phone alarm is on, the ID of the chosen alarm sound and the incidents
@@ -231,7 +275,8 @@ renamed.
 ## Safety rules
 
 - Capture happens only while armed, and the camera light is never bypassed.
-- Desktop notifications are limited to arming (time left, "Done", warnings), a lock that failed, installing and uninstalling.
+- Desktop notifications are limited to arming (time left, "Done", warnings), a lock that failed, installing and uninstalling, and what happens to a protected phone. The last are not shown while the computer is armed.
+- The phone shows a notice for as long as it is protected, and Android shows its camera sign.
 - A phone cannot run commands.
 - The PIN is checked by the service, so the command line cannot skip it.
 - A capture or delivery is only reported as done once it has happened.
@@ -285,6 +330,7 @@ a different key, so every release must use the same one.
 | `tests/matrix.py` | Every arming route against every lock, grace and notice setting |
 | `tests/window.py` | The real desktop app's window and tray icon on a virtual display |
 | `tests/android_protocol.py` | The phone app's networking code |
+| `tests/phone_guard.py` | The phone's own protection: every trigger with every timing, alarm and camera choice, and its reports to the real service |
 | `apps/desktop/test` | The screens, against replies captured from the service |
 
 On Windows, GitHub also runs the unit tests, builds the setup file, installs it,

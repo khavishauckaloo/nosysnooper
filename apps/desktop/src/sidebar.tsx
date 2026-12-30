@@ -4,8 +4,8 @@ import { Icon, Logo, usePoll, type IconName } from "./ui";
 
 // What happened first, then setting up, testing and help.
 const GROUPS: [string, [string, string, IconName][]][] = [
-  ["Monitor", [["overview", "Overview", "home"], ["incidents", "Incidents", "clock"], ["messages", "Messages", "message"]]],
-  ["Configure", [["protection", "Protection", "shield"], ["devices", "Devices", "phone"], ["settings", "Settings", "sliders"]]],
+  ["Monitor", [["overview", "Overview", "home"], ["incidents", "Incidents", "clock"], ["phone-incidents", "Phone incidents", "phone"], ["messages", "Messages", "message"]]],
+  ["Configure", [["protection", "Protection", "shield"], ["devices", "Devices", "link"], ["settings", "Settings", "sliders"]]],
   ["Test", [["checkup", "Check my setup", "check"], ["simulate", "Simulate Intruder", "target"]]],
   ["Help", [["manual", "Manual", "book"], ["about", "About", "info"]]],
 ];

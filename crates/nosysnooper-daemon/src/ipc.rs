@@ -3,9 +3,9 @@
 
 use crate::platform::{files, local, shortcuts, system, watch};
 use nosysnooper_core::{shortcut, Port};
-use crate::engine::Engine;
+use crate::engine::{Engine, Inner};
 use crate::net::Net;
-use crate::{auth, drill, media};
+use crate::{auth, drill, media, phones};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use nosysnooper_core::{Config, Incident, IncidentKind, Source};
 use nosysnooper_storage::Store;
@@ -88,7 +88,11 @@ fn incident_ids(req: &Value, store: &Store) -> Result<Vec<String>, Fail> {
 /// Deleting by hand also removes the copies in the save folder unless asked to
 /// keep them. Automatic
 /// clean-up of old incidents leaves those files alone.
-fn delete(store: &Store, id: &str, keep_files: bool) -> Result<(), Fail> {
+fn delete(g: &Inner, id: &str, keep_files: bool) -> Result<(), Fail> {
+    let store = &g.store;
+    if store.incident(id)?.is_some_and(|i| !i.phone.is_empty()) {
+        phones::deleted(g, id);
+    }
     if let Some(i) = store.incident(id)?.filter(|_| !keep_files) {
         for f in &i.files {
             match std::fs::remove_file(f) {
@@ -145,7 +149,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
     ("sensors", &["lid_alert", "lid_awake_mins", "power_alert", "network_alert", "battery_alert"]),
     ("ports", &["usb_alert", "usb_trigger", "display_alert", "display_trigger", "headphone_alert", "headphone_trigger", "cable_alert", "cable_trigger", "sdcard_alert", "sdcard_trigger", "typec_alert", "typec_trigger"]),
     ("evidence", &["photo_enabled", "block_alert", "capture_mode", "photo_interval_secs", "photo_count", "camera_path", "quality", "live_media", "remote_notify", "storage_limit_mb"]),
-    ("alarms", &["pc_alarm", "phone_alarm", "sound", "custom_sound", "volume", "keep_unmuted", "alarm_start_delay_secs"]),
+    ("alarms", &["pc_alarm", "phone_alarm", "sound", "custom_sound", "volume", "keep_unmuted", "alarm_start_delay_secs", "phone_watch"]),
     ("computer", &["start_on_login", "retention_days"]),
     ("shortcuts", &["open_shortcut", "arm_shortcut"]),
     ("network", &["lan_enabled", "lan_port", "relay_url", "relay_secret"]),
@@ -452,7 +456,7 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
         "delete_incident" => {
             let g = engine.lock();
             let id = text("id")?;
-            delete(&g.store, id, req["keep_files"] == true)?;
+            delete(&g, id, req["keep_files"] == true)?;
             if req["keep_on_phones"] != true {
                 forget_on_phones(&g.store, &[id.to_string()])?;
             }
@@ -487,7 +491,7 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
             let g = engine.lock();
             let ids = incident_ids(req, &g.store)?;
             for id in &ids {
-                delete(&g.store, id, req["keep_files"] == true)?;
+                delete(&g, id, req["keep_files"] == true)?;
                 if req["keep_on_phones"] != true {
                     forget_on_phones(&g.store, std::slice::from_ref(id))?;
                 }
@@ -507,7 +511,12 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
             // settings takes these two in the opposite order.
             let port = net.listening_port();
             let error = net.error.lock().map_err(|_| "lock")?.clone();
-            json!({ "devices": engine.lock().store.devices()?, "port": port, "error": error })
+            let g = engine.lock();
+            let mut devices = serde_json::to_value(g.store.devices()?)?;
+            for d in devices.as_array_mut().into_iter().flatten() {
+                d["guard"] = phones::guard(&g, d["id"].as_str().unwrap_or_default());
+            }
+            json!({ "devices": devices, "port": port, "error": error })
         }
         "pair_start" => net.pair_start()?,
         "pair_status" => net.pair_status(),
@@ -517,15 +526,18 @@ fn dispatch(req: &Value, engine: &Arc<Engine>, net: &Arc<Net>) -> Result<Value, 
         }
         "pair_decide" => net.pair_decide(req["approve"].as_bool().unwrap_or(false))?,
         "remove_device" => {
-            engine.lock().store.remove_device(text("id")?)?;
+            let mut g = engine.lock();
+            g.store.remove_device(text("id")?)?;
+            phones::forget(&mut g, text("id")?);
             Value::Null
         }
         "remove_devices" => {
-            let g = engine.lock();
+            let mut g = engine.lock();
             let known: Vec<String> = g.store.devices()?.into_iter().map(|d| d.id).collect();
             let ids = chosen(req, known, "device")?;
             for id in &ids {
                 g.store.remove_device(id)?;
+                phones::forget(&mut g, id);
             }
             json!({ "count": ids.len() })
         }

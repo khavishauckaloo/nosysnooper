@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { call, type Incident } from "../api";
-import { SOURCES, alarmLasted, captureLabel, deliveryLabel, evidenceSummary, sourceLabel, triggerLabel } from "../labels";
+import { call, type Devices, type Incident } from "../api";
+import { SOURCES, guardLine, alarmLasted, captureLabel, deliveryLabel, evidenceSummary, sourceLabel, triggerLabel } from "../labels";
 import { DeleteDialog, FileNames, Slideshow } from "../evidence";
 import { Check, Icon, attempt, openSaved, usePoll, useSelection, useView, when, type Notify } from "../ui";
 
@@ -37,13 +37,29 @@ function Photo({ incident, big }: { incident: Incident; big?: boolean }) {
   return src ? <img className={cls} src={src} alt={`${incident.media === "video" ? "First frame of the video" : "Photo taken"} ${when(incident.at_ms)}`} /> : <span className={cls}><Icon name="camera" /></span>;
 }
 
-export default function Incidents({ notify }: { notify: Notify }) {
-  const { data, error, refresh } = usePoll<Incident[]>("incidents", 3000, { limit: 1000 });
+/** Which phones are protected now, above what happened to them. */
+function Phones() {
+  const list = (usePoll<Devices>("devices", 1500).data?.devices ?? []).filter((d) => d.guard);
+  if (!list.length) return <p className="lead">What happened to a paired phone while it was protected. Turn it on in the phone app, under Phone protection.</p>;
+  return (
+    <dl className="phones guards">
+      {list.map((d) => {
+        const line = guardLine(d.guard)!;
+        return <div key={d.id}><dt>{d.name}</dt><dd className={`state ${line.tone}`} role="status">{line.text}{d.guard!.battery !== null && `, battery ${d.guard!.battery}%${d.guard!.charging ? " and charging" : ""}`}</dd></div>;
+      })}
+    </dl>
+  );
+}
+
+/** What happened to this computer or, separately, to paired phones. */
+export default function Incidents({ notify, phones = false }: { notify: Notify; phones?: boolean }) {
+  const { data: every, error, refresh } = usePoll<Incident[]>("incidents", phones ? 1500 : 3000, { limit: 1000 });
+  const data = every?.filter((i) => !!i.phone === phones);
   const [f, setF] = useState<Filters>(NONE);
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const { view, toggle } = useView("incidents");
+  const { view, toggle } = useView(phones ? "phone-incidents" : "incidents");
   const [doomed, setDoomed] = useState<string[]>([]);
   const shown = (data ?? []).filter((i) => matches(i, f));
   if (f.order === "old") shown.reverse();
@@ -84,10 +100,10 @@ export default function Incidents({ notify }: { notify: Notify }) {
 
   if (current) return (
     <>
-      <p className="back"><button className="btn" onClick={() => setOpen(null)}>← Back to all incidents</button></p>
+      <p className="back"><button className="btn" onClick={() => setOpen(null)}>← Back to {phones ? "phone" : "all"} incidents</button></p>
       <h1>{number ? `${number}. ` : ""}{triggerLabel(current)}</h1>
       <p className="lead">{when(current.at_ms)}</p>
-      {current.kind === "interaction" && <p className="mut">This records an interaction. It does not identify who caused it.</p>}
+      {current.kind === "interaction" && <p className="mut">This records {phones ? "that something happened" : "an interaction"}. It does not identify who caused it.</p>}
       <article className="detail">
         <div className="card media">
           {current.kind === "interaction" && (current.media === "photo" && current.files.length
@@ -106,13 +122,14 @@ export default function Incidents({ notify }: { notify: Notify }) {
               <div><dt>{current.kind === "interaction" ? "First detected" : "Time"}</dt><dd>{when(current.at_ms)}</dd></div>
               {current.kind === "interaction" && current.disarmed_at_ms > 0 && <div><dt>Disarmed</dt><dd>{when(current.disarmed_at_ms)}</dd></div>}
               {alarmLasted(current) && <div><dt>Alarm lasted</dt><dd>{alarmLasted(current)}</dd></div>}
-              {current.kind === "interaction" && <div><dt>Source</dt><dd>{sourceLabel(current.source)}</dd></div>}
-              <div><dt>{current.kind === "interaction" ? "Input device" : "Details"}</dt><dd>{current.detail}</dd></div>
-              <div><dt>Computer</dt><dd>{current.device_name}</dd></div>
+              {current.kind === "interaction" && !phones && <div><dt>Source</dt><dd>{sourceLabel(current.source)}</dd></div>}
+              <div><dt>{current.kind === "interaction" && !phones ? "Input device" : "Details"}</dt><dd>{current.detail}</dd></div>
+              <div><dt>{phones ? "Phone" : "Computer"}</dt><dd>{current.device_name}</dd></div>
               <div><dt>Evidence</dt><dd>{current.files.length ? evidenceSummary(current) : captureLabel(current)}</dd></div>
-              <div><dt>PC alarm</dt><dd>{current.alarm}</dd></div>
-              <div><dt>Delivery</dt><dd>{deliveryLabel(current)}</dd></div>
-              <div><dt>Further input</dt><dd>{current.repeats} events</dd></div>
+              <div><dt>{phones ? "Phone alarm" : "PC alarm"}</dt><dd>{current.alarm}</dd></div>
+              {phones ? <div><dt>Copied here</dt><dd>{current.expected_files ? `${current.done_files} of ${current.expected_files} files` : "Nothing to copy"}</dd></div>
+                : <div><dt>Delivery</dt><dd>{deliveryLabel(current)}</dd></div>}
+              <div><dt>{phones ? "Further events" : "Further input"}</dt><dd>{current.repeats}</dd></div>
               <div><dt>ID</dt><dd>{current.id}</dd></div>
             </dl>
             {current.problems.map((p) => <p key={p} className="bad">{p}</p>)}
@@ -131,15 +148,16 @@ export default function Incidents({ notify }: { notify: Notify }) {
 
   return (
     <div className="fill">
-      <h1>Incidents</h1>
+      <h1>{phones ? "Phone incidents" : "Incidents"}</h1>
+      {phones && <Phones />}
       {error && <p className="note error" role="alert">{error.message}</p>}
       <div className="filters" role="group" aria-label="Kind of incident">
-        {([["all", "Everything"], ["interaction", "Interactions"], ["diagnostic", "System"], ["unreviewed", "Unreviewed"]] as const).map(([v, l]) => (
+        {([["all", "Everything"], ["interaction", phones ? "Alerts" : "Interactions"], ["diagnostic", "System"], ["unreviewed", "Unreviewed"]] as const).map(([v, l]) => (
           <button key={v} className={v === f.kind ? "fchip on" : "fchip"} onClick={() => set("kind", v)}>{l}</button>
         ))}
       </div>
       <div className="filters">
-        {pick("Input source", "source", [["all", "All sources"], ...SOURCES])}
+        {!phones && pick("Input source", "source", [["all", "All sources"], ...SOURCES])}
         {pick("Time", "time", [["all", "Any time"], ["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["custom", "Between dates"]])}
         {f.time === "custom" && <>
           <input type="date" aria-label="From date" value={f.from} onChange={(e) => set("from", e.target.value)} />
@@ -176,12 +194,12 @@ export default function Incidents({ notify }: { notify: Notify }) {
                   <span className="thumb"><Photo incident={i} />{i.media === "photo" && i.files.length > 1 && <em className="count">{i.files.length}</em>}</span>
                   <div>
                     <b>{n + 1}. {triggerLabel(i)}{i.media === "video" && <em className="tag">Video</em>}{!i.acknowledged && <em className="dot" title="Unreviewed" />}</b>
-                    <span>{when(i.at_ms)}{i.kind === "interaction" && ` · ${sourceLabel(i.source)}`}</span>
+                    <span>{when(i.at_ms)}{phones ? ` · ${i.device_name}` : i.kind === "interaction" && ` · ${sourceLabel(i.source)}`}</span>
                   </div>
                 </button>
               </li>
             ))}
-            {data && !shown.length && <li className="mut">No incidents match.</li>}
+            {data && !shown.length && <li className="mut">{phones && !data.length ? "Nothing has happened to a phone." : "No incidents match."}</li>}
           </ul>
           {shown.length > limit && <button className="btn" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
         </div>

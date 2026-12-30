@@ -157,12 +157,13 @@ export function Protection({ notify, status, refresh }: { notify: Notify; status
           <Toggle label="Alert when the camera view is blocked" hint="While armed, a picture is checked every few seconds, so the camera light blinks. Turning the lights off can also raise it." checked={c.block_alert} onChange={(v) => set("block_alert", v)} />
           <Toggle label="Send media live to phones" hint={!c.remote_notify ? "Nothing is sent while “Notify paired phones” is off." : "Over your local network only. Pictures are sent as they are taken; video arrives in 30 second parts."} checked={c.live_media} onChange={(v) => set("live_media", v)} />
         </div>}
+        <Toggle label="Tell me about my phones" hint="A notification here when something happens to a phone that is protecting itself, or it goes quiet. Not shown while this computer is armed." checked={c.phone_watch} onChange={(v) => set("phone_watch", v)} />
         <Toggle label="Notify paired phones" checked={c.remote_notify} onChange={(v) => set("remote_notify", v)} />
       </div>
 
       <h2><Icon name="camera" />Save folder</h2>
       <div className="card">
-        <p>Photos and videos are saved in <code>your home folder</code>, inside <code>NosySnooper/Photos</code> and <code>NosySnooper/Videos</code>. A series of pictures gets its own folder, named after the date and time activity began.</p>
+        <p>Photos and videos are saved in <code>your home folder</code>, inside <code>NosySnooper/Photos</code> and <code>NosySnooper/Videos</code>. Copies from your phones go to <code>NosySnooper/Phones</code>. A series of pictures gets its own folder, named after the date and time activity began.</p>
         <p className="mut">These are ordinary files. Anyone using your account can open or delete them.</p>
         <Field label="Storage limit" hint={space ? `Used: ${size(space.used)}${space.free === null ? "" : `. Free on disk: ${size(space.free)}`}. Capture stops at the limit; nothing old is deleted.` : "Capture stops at the limit; nothing old is deleted."}>
           <select value={c.storage_limit_mb} onChange={(e) => set("storage_limit_mb", Number(e.target.value))}>

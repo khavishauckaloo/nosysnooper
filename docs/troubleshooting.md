@@ -19,6 +19,19 @@
 | No "Done" message | Check that Show "Done" is on, and that Ubuntu notifications are not on Do Not Disturb. |
 | The computer still makes a sound when arming | Settings are kept across updates. Turn off Sound when protection becomes active in Protection. |
 
+## Protecting the phone
+
+| Problem | What to do |
+|---|---|
+| Protection stops by itself | Allow background use for NosySnooper in the phone's battery settings. Some makers also have a list of apps that may keep running. |
+| The alarm goes off when the phone is put down | Give yourself more **Time to put it down**, or set movement to **Less**. |
+| It goes off with nobody near | Turn off **Wi-Fi lost** and **Bluetooth lost** first. A notification from another app that lights the screen can also do it. |
+| Volume buttons are missed | Another app playing music can receive them first. |
+| No pictures | Phone protection, **Test the front camera**. Turn protection on from the app, not after a restart. |
+| Wrong attempts are not noticed | Android must allow the device administrator. Fingerprint tries do not count. |
+| Fingerprint stopped working | A fingerprint was added to the phone, or it was tried too often. Enter the phone PIN, then turn the option on again. |
+| The app cannot be uninstalled | Turn off **Wrong screen lock attempts** first. |
+
 ## Windows
 
 | Problem | What to do |

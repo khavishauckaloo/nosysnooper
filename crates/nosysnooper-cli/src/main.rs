@@ -108,6 +108,9 @@ pub struct Filter {
     /// Only on or before this date (YYYY-MM-DD)
     #[arg(long)]
     pub until: Option<String>,
+    /// What happened to paired phones, instead of this computer
+    #[arg(long)]
+    pub phones: bool,
     /// Only incidents not yet reviewed
     #[arg(long)]
     pub unreviewed: bool,
