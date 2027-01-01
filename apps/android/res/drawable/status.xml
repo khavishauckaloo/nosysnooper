@@ -2,6 +2,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="128" android:viewportHeight="128">
     <!-- The shield and eye from the app icon, in one colour for the status bar. -->
-    <path android:fillColor="#ffffff" android:fillType="evenOdd"
-        android:pathData="M64,6L116,25V62C116,92 95,112 64,124C33,112 12,92 12,62V25Z M26,64C45,34 83,34 102,64C83,94 45,94 26,64Z M50,64a14,14 0,1 0,28 0a14,14 0,1 0,-28 0z" />
+    <path android:fillColor="#ffffff"
+        android:pathData="M64,6L116,25V62C116,92 95,112 64,124C33,112 12,92 12,62V25Z M26,64C45,94 83,94 102,64C83,34 45,34 26,64Z M50,64a14,14 0,1 0,28 0a14,14 0,1 0,-28 0z" />
 </vector>
