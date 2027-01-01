@@ -1,5 +1,5 @@
 /* Tokens taken from khavishauckaloo.github.io. */
-:root{--bg:#131313;--card:#181818;--fg:#eee;--head:#fff;--mut:#a0a0a0;--line:#2c2c2c;--ac:#e5e7eb;--ac2:#242424;--on:#111;--sh:none;--ok:#7fc79b;--warn:#e0b45c;--bad:#ec8b80;color-scheme:dark}
+:root{--bg:#131313;--card:#181818;--fg:#eee;--head:#fff;--mut:#a0a0a0;--line:#3f2a57;--ac:#c45cff;--ac2:#2a1f38;--on:#fff;--sh:none;--ok:#7fc79b;--warn:#e0b45c;--bad:#ec8b80;color-scheme:dark}
 *{box-sizing:border-box}
 body,button,input,select,textarea{font-family:"Liberation Mono",ui-monospace,Menlo,Consolas,monospace}
 body{margin:0;background:var(--bg);color:var(--fg);font-size:.95rem;line-height:1.65}

@@ -9,10 +9,10 @@
 <p align="center">
   <a href="https://github.com/khavishauckaloo/nosysnooper/actions/workflows/tests.yml"><img src="https://github.com/khavishauckaloo/nosysnooper/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/khavishauckaloo/nosysnooper/actions/workflows/tests.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/khavishauckaloo/nosysnooper/badges/coverage.json" alt="Test coverage"></a>
-  <img src="https://img.shields.io/badge/version-1.0.0-4682b4" alt="Version">
-  <a href="https://github.com/khavishauckaloo/nosysnooper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache License 2.0"></a>
-  <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Linux">
-  <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="Windows">
+  <img src="https://img.shields.io/badge/version-1.0.0-8b2fd0" alt="Version">
+  <a href="https://github.com/khavishauckaloo/nosysnooper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-8b2fd0" alt="Apache License 2.0"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-8b2fd0" alt="Linux">
+  <img src="https://img.shields.io/badge/platform-Windows-8b2fd0" alt="Windows">
 </p>
 
 <p align="center">

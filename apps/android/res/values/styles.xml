@@ -12,10 +12,10 @@
     <color name="card">#181818</color>
     <color name="fg">#eeeeee</color>
     <color name="mut">#a0a0a0</color>
-    <color name="line">#2c2c2c</color>
-    <color name="ac">#e5e7eb</color>
+    <color name="line">#3f2a57</color>
+    <color name="ac">#c45cff</color>
     <color name="ac2">#242424</color>
-    <color name="on">#111111</color>
+    <color name="on">#ffffff</color>
     <color name="ok">#7fc79b</color>
     <color name="warn">#e0b45c</color>
     <color name="bad">#ec8b80</color>
